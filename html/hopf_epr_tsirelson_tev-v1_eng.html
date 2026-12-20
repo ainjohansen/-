@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+
+<html data-lang="en" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>TEV | Quantum Entanglement, Hopf Fibration and the Tsirelson Bound</title>
+<style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+        body {
+            background-color: #060911;
+            color: #d0e4ff;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", monospace;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+        }
+        #webgl-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        /* Стили панелей интерфейса */
+        .hud-panel {
+            position: absolute;
+            background: rgba(10, 16, 28, 0.88);
+            border: 1px solid #1a3353;
+            border-radius: 8px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6), inset 0 0 16px rgba(0, 180, 255, 0.05);
+            backdrop-filter: blur(8px);
+            z-index: 10;
+            pointer-events: auto;
+        }
+        /* Заголовок сверху */
+        #header-hud {
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 10px 24px;
+            text-align: center;
+        }
+        #header-hud h1 {
+            font-size: 16px;
+            font-weight: 700;
+            color: #00d4ff;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+        #header-hud .subtitle {
+            font-size: 11px;
+            color: #7b9cc4;
+            margin-top: 3px;
+        }
+        /* Левая панель: управление */
+        #controls-panel {
+            top: 75px;
+            left: 20px;
+            width: 330px;
+            padding: 18px;
+            max-height: calc(100vh - 95px);
+            overflow-y: auto;
+        }
+        /* Правая панель: теория */
+        #theory-panel {
+            top: 75px;
+            right: 20px;
+            width: 360px;
+            padding: 18px;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+        /* Нижняя правая панель: график */
+        #plot-panel {
+            bottom: 20px;
+            right: 20px;
+            width: 360px;
+            padding: 12px 16px;
+        }
+        .section-title {
+            font-size: 12px;
+            font-weight: bold;
+            color: #00d4ff;
+            border-bottom: 1px solid #1a3353;
+            padding-bottom: 4px;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .control-group {
+            margin-bottom: 12px;
+        }
+        .control-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            margin-bottom: 4px;
+            color: #a0c0e8;
+        }
+        input[type="range"] {
+            width: 100%;
+            height: 5px;
+            border-radius: 3px;
+            background: #14243b;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #00d4ff;
+            cursor: pointer;
+            box-shadow: 0 0 8px #00d4ff;
+        }
+        .btn {
+            background: linear-gradient(135deg, #10243e, #1a3c68);
+            border: 1px solid #00d4ff;
+            color: #ffffff;
+            padding: 7px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+            font-family: inherit;
+            font-weight: 600;
+            width: 100%;
+            margin-top: 6px;
+            transition: all 0.2s;
+            text-align: center;
+        }
+        .btn:hover {
+            background: linear-gradient(135deg, #16365e, #235492);
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.4);
+        }
+        .metric-box {
+            background: rgba(8, 14, 24, 0.7);
+            border: 1px solid #142a45;
+            border-radius: 4px;
+            padding: 8px 10px;
+            margin-top: 10px;
+        }
+        .metric-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+            margin-bottom: 5px;
+        }
+        .metric-val {
+            font-weight: bold;
+            font-family: monospace;
+            font-size: 13px;
+        }
+        .val-hopf { color: #00ff88; text-shadow: 0 0 6px rgba(0, 255, 136, 0.4); }
+        .val-bell { color: #ff5555; }
+        .val-target { color: #00d4ff; }
+        .lean-badge {
+            display: inline-block;
+            background: #102a1e;
+            border: 1px solid #00ff88;
+            color: #00ff88;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 10px;
+            font-family: monospace;
+            margin-top: 6px;
+        }
+        canvas#plot-canvas {
+            display: block;
+            margin-top: 5px;
+            background: #080d16;
+            border-radius: 4px;
+            border: 1px solid #162a42;
+        }
+    </style>
+</head>
+<body>
+<canvas id="webgl-canvas"></canvas>
+<!-- Заголовок -->
+<div class="hud-panel" id="header-hud">
+<h1>Topological Elastodynamics of Vacuum (TEV)</h1>
+<div class="subtitle">Hopf spinor correlations S³ ⟶ S², continuum non-separability and the Tsirelson bound 2√2</div>
+</div>
+<!-- Панель управления -->
+<div class="hud-panel" id="controls-panel">
+<div class="section-title">Detector Orientation</div>
+<div class="control-group">
+<div class="control-label">
+<span>Alice's detector (a):</span>
+<span class="val-target" id="label-angle-a">0.0°</span>
+</div>
+<input id="slider-angle-a" max="360" min="0" step="0.5" type="range" value="0"/>
+</div>
+<div class="control-group">
+<div class="control-label">
+<span>Alice's detector (a'):</span>
+<span class="val-target" id="label-angle-ap">90.0°</span>
+</div>
+<input id="slider-angle-ap" max="360" min="0" step="0.5" type="range" value="90"/>
+</div>
+<div class="control-group">
+<div class="control-label">
+<span>Bob's detector (b):</span>
+<span class="val-target" id="label-angle-b">45.0°</span>
+</div>
+<input id="slider-angle-b" max="360" min="0" step="0.5" type="range" value="45"/>
+</div>
+<div class="control-group">
+<div class="control-label">
+<span>Bob's detector (b'):</span>
+<span class="val-target" id="label-angle-bp">135.0°</span>
+</div>
+<input id="slider-angle-bp" max="360" min="0" step="0.5" type="range" value="135"/>
+</div>
+<button class="btn" id="btn-tsirelson">Set the Tsirelson basis (S = 2√2)</button>
+<button class="btn" id="btn-align-zero" style="margin-top: 6px; background: #0c1a2d; border-color: #3b5c85;">Reset to 0° (in phase)</button>
+<div class="metric-box">
+<div class="metric-row">
+<span>Relative angle (θ = |a - b|):</span>
+<span class="metric-val val-target" id="val-theta-ab">45.0°</span>
+</div>
+<div class="metric-row">
+<span>TEV Hopf correlator (-cos θ):</span>
+<span class="metric-val val-hopf" id="val-e-hopf">-0.7071</span>
+</div>
+<div class="metric-row">
+<span>Classical Bell sawtooth:</span>
+<span class="metric-val val-bell" id="val-e-bell">-0.5000</span>
+</div>
+<hr style="border: 0; border-top: 1px solid #142a45; margin: 6px 0;"/>
+<div class="metric-row">
+<span><b>CHSH value (S):</b></span>
+<span class="metric-val val-hopf" id="val-chsh-s" style="font-size: 15px;">2.8284</span>
+</div>
+<div class="metric-row">
+<span>Classical Bell ceiling:</span>
+<span class="metric-val val-bell">2.0000</span>
+</div>
+</div>
+<button class="btn" id="btn-sim-clicks" style="margin-top: 10px; border-color: #00ff88; color: #00ff88;">Measurement run (1000 pairs)</button>
+<div class="metric-box" style="margin-top: 8px;">
+<div class="metric-row">
+<span>Marginal P(A = +1) [no-signaling]:</span>
+<span class="metric-val" id="val-marginal-a" style="color: #00ff88;">50.0%</span>
+</div>
+<div class="metric-row">
+<span>Marginal P(B = +1) [no-signaling]:</span>
+<span class="metric-val" id="val-marginal-b" style="color: #00ff88;">50.0%</span>
+</div>
+</div>
+</div>
+<!-- Панель теории -->
+<div class="hud-panel" id="theory-panel">
+<div class="section-title">Ontology of Non-Separability (Path 1)</div>
+<p><b>1. A single two-center defect:</b> In the elastic vacuum a singlet pair is not two isolated beads in a void, but a bound bipolar configuration of the vacuum matrix with anticorrelated spinors $\boldsymbol{\Phi}_A = -\boldsymbol{\Phi}_B \in S^3$.</p>
+<p style="margin-top: 8px;"><b>2. Rejecting Bell factorizability:</b> Incompressibility of the vacuum ($\nabla \cdot \mathbf{u} = 0$) and the global connectivity of the medium rule out probability factorization: $P(AB) \neq P(A)P(B)$.</p>
+<p style="margin-top: 8px;"><b>3. Half-angle $\theta/2$ and the Tsirelson bound:</b> The spinor circulates over the $4\pi$ covering of $\mathrm{Spin}(3)$. At the Mises yield threshold the amplitude $\cos(\theta/2)$ is squared by the energy threshold, forming a smooth quantum cosine $E = -\cos\theta$ and $S = 2\sqrt{2}$.</p>
+<div class="lean-badge">✓ Lean 4: TevQuantum.tsirelson_bound_exact</div>
+</div>
+<!-- Панель графиков -->
+<div class="hud-panel" id="plot-panel">
+<div class="section-title" style="margin-bottom: 6px;">Correlator E(θ): Hopf vs Bell sawtooth</div>
+<canvas height="120" id="plot-canvas" width="328"></canvas>
+</div>
+<!-- Подключение Three.js и OrbitControls -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+        // =====================================================================
+        // 1. ИНИЦИАЛИЗАЦИЯ ТРЕХМЕРНОЙ СЦЕНЫ THREE.JS
+        // =====================================================================
+        const canvas = document.getElementById('webgl-canvas');
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x060911, 0.035);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.set(0, 3, 11);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.maxDistance = 25;
+        controls.minDistance = 4;
+
+        // Освещение
+        const ambientLight = new THREE.AmbientLight(0x223344, 1.2);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0x00d4ff, 1.0);
+        dirLight.position.set(5, 10, 7);
+        scene.add(dirLight);
+
+        // =====================================================================
+        // 2. ГЕОМЕТРИЯ: СФЕРЫ БЛОХА, ДЕТЕКТОРЫ И ТОПОЛОГИЧЕСКИЙ МОСТ
+        // =====================================================================
+        const aliceGroup = new THREE.Group();
+        const bobGroup = new THREE.Group();
+        aliceGroup.position.set(-3.2, 0, 0);
+        bobGroup.position.set(3.2, 0, 0);
+        scene.add(aliceGroup);
+        scene.add(bobGroup);
+
+        function createBlochSphere(colorHex) {
+            const group = new THREE.Group();
+
+            // Внешняя проволочная сетка
+            const wireGeo = new THREE.WireframeGeometry(new THREE.SphereGeometry(1.4, 16, 16));
+            const wireMat = new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity: 0.15 });
+            group.add(new THREE.LineSegments(wireGeo, wireMat));
+
+            // Экваториальный обод
+            const ringGeo = new THREE.RingGeometry(1.39, 1.41, 64);
+            const ringMat = new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.4 });
+            const ring = new THREE.Mesh(ringGeo, ringMat);
+            ring.rotation.x = Math.PI / 2;
+            group.add(ring);
+
+            // Керн солитона в центре (тороид)
+            const torusGeo = new THREE.TorusGeometry(0.35, 0.09, 16, 32);
+            const torusMat = new THREE.MeshStandardMaterial({
+                color: colorHex,
+                emissive: colorHex,
+                emissiveIntensity: 0.4,
+                roughness: 0.2,
+                metalness: 0.8
+            });
+            const torus = new THREE.Mesh(torusGeo, torusMat);
+            group.add(torus);
+
+            return { group, torus };
+        }
+
+        const aliceSphere = createBlochSphere(0x00d4ff);
+        const bobSphere = createBlochSphere(0xff9900);
+        aliceGroup.add(aliceSphere.group);
+        bobGroup.add(bobSphere.group);
+
+        // Векторы-стрелки детекторов a и b
+        // Векторы-стрелки детекторов: a, a' (Alice) and b, b' (Боб)
+    function createDetectorArrow(colorHex, isDashed = false) {
+    const dir = new THREE.Vector3(1, 0, 0);
+    const origin = new THREE.Vector3(0, 0, 0);
+    const length = 1.9;
+    const arrow = new THREE.ArrowHelper(dir, origin, length, colorHex, 0.35, 0.15);
+    arrow.line.material.linewidth = isDashed ? 1.5 : 3;
+    if (isDashed) {
+        arrow.line.material.transparent = true;
+        arrow.line.material.opacity = 0.45;
+        arrow.cone.material.transparent = true;
+        arrow.cone.material.opacity = 0.55;
+    }
+    return arrow;
+}
+
+        // Алиса: a (сплошная бирюзовая), a' (полупрозрачная бирюзовая)
+        const arrowA  = createDetectorArrow(0x00d4ff, false);
+        const arrowAp = createDetectorArrow(0x00d4ff, true);
+        aliceGroup.add(arrowA);
+        aliceGroup.add(arrowAp);
+
+        // Боб: b (сплошная оранжевая), b' (полупрозрачная оранжевая)
+    const arrowB  = createDetectorArrow(0xff9900, false);
+    const arrowBp = createDetectorArrow(0xff9900, true);
+    bobGroup.add(arrowB);
+    bobGroup.add(arrowBp);
+
+        // Мост несепарабельного вакуума (световодные линии связности)
+        const bridgeCurve = new THREE.LineCurve3(new THREE.Vector3(-3.2, 0, 0), new THREE.Vector3(3.2, 0, 0));
+        const bridgeGeo = new THREE.TubeGeometry(bridgeCurve, 32, 0.04, 8, false);
+        const bridgeMat = new THREE.MeshBasicMaterial({ color: 0x00ff88, transparent: true, opacity: 0.3 });
+        const bridgeMesh = new THREE.Mesh(bridgeGeo, bridgeMat);
+        scene.add(bridgeMesh);
+
+        // Волновые кольца деформации матрицы между кавернами
+        const wavesGroup = new THREE.Group();
+        for (let i = 0; i < 7; i++) {
+            const wRingGeo = new THREE.TorusGeometry(0.5 + i * 0.15, 0.015, 8, 32);
+            const wRingMat = new THREE.MeshBasicMaterial({ color: 0x1e5a88, transparent: true, opacity: 0.25 });
+            const wRing = new THREE.Mesh(wRingGeo, wRingMat);
+            wRing.position.x = -2.4 + i * 0.8;
+            wRing.rotation.y = Math.PI / 2;
+            wavesGroup.add(wRing);
+        }
+        scene.add(wavesGroup);
+
+        // =====================================================================
+        // 3. МАТЕМАТИКА ТЭВ: ХОПФ, БЕЛЛ, CHSH И ПРЕДЕЛ ЦИРЕЛЬСОНА
+        // =====================================================================
+        // 1. Коррелятор Хопфа ТЭВ: E(θ) = -cos(θ)
+        function hopfCorrelation(theta) {
+            return -Math.cos(theta);
+        }
+
+        // 2. Классическая треугольная пила Белла: E_Bell(θ) = -1 + 2θ/π
+        function bellSawtooth(theta) {
+            let t = Math.abs(theta) % (2 * Math.PI);
+            if (t > Math.PI) t = 2 * Math.PI - t;
+            return -1.0 + (2.0 * t) / Math.PI;
+        }
+
+        // Расчет CHSH: S = |E(a, b) - E(a, b') + E(a', b) + E(a', b')|
+        function calcCHSH(a, ap, b, bp, func) {
+            const E1 = func(a - b);
+            const E2 = func(a - bp);
+            const E3 = func(ap - b);
+            const E4 = func(ap - bp);
+            return Math.abs(E1 - E2 + E3 + E4);
+        }
+
+        // =====================================================================
+        // 4. ИНТЕРФЕЙС И ВЗАИМОДЕЙСТВИЕ
+        // =====================================================================
+        const sliderA = document.getElementById('slider-angle-a');
+        const sliderAp = document.getElementById('slider-angle-ap');
+        const sliderB = document.getElementById('slider-angle-b');
+        const sliderBp = document.getElementById('slider-angle-bp');
+
+        const labelA = document.getElementById('label-angle-a');
+        const labelAp = document.getElementById('label-angle-ap');
+        const labelB = document.getElementById('label-angle-b');
+        const labelBp = document.getElementById('label-angle-bp');
+
+        const valThetaAB = document.getElementById('val-theta-ab');
+        const valEHopf = document.getElementById('val-e-hopf');
+        const valEBell = document.getElementById('val-e-bell');
+        const valCHSH = document.getElementById('val-chsh-s');
+
+        function updateSimulation() {
+            const aRad = THREE.MathUtils.degToRad(parseFloat(sliderA.value));
+            const apRad = THREE.MathUtils.degToRad(parseFloat(sliderAp.value));
+            const bRad = THREE.MathUtils.degToRad(parseFloat(sliderB.value));
+            const bpRad = THREE.MathUtils.degToRad(parseFloat(sliderBp.value));
+
+            labelA.innerText = `${sliderA.value}°`;
+            labelAp.innerText = `${sliderAp.value}°`;
+            labelB.innerText = `${sliderB.value}°`;
+            labelBp.innerText = `${sliderBp.value}°`;
+
+            // Поворот стрелок в плоскости XY
+            // Поворот всех 4 стрелок в плоскости XY
+        arrowA.setDirection(new THREE.Vector3(Math.cos(aRad), Math.sin(aRad), 0).normalize());
+        arrowAp.setDirection(new THREE.Vector3(Math.cos(apRad), Math.sin(apRad), 0).normalize());
+
+        arrowB.setDirection(new THREE.Vector3(Math.cos(bRad), Math.sin(bRad), 0).normalize());
+        arrowBp.setDirection(new THREE.Vector3(Math.cos(bpRad), Math.sin(bpRad), 0).normalize());
+
+            // Взаимный угол θ_ab
+            const dTheta = Math.abs(aRad - bRad);
+            valThetaAB.innerText = `${THREE.MathUtils.radToDeg(dTheta).toFixed(1)}°`;
+
+            // Корреляторы
+            const eHopf = hopfCorrelation(dTheta);
+            const eBell = bellSawtooth(dTheta);
+            valEHopf.innerText = eHopf.toFixed(4);
+            valEBell.innerText = eBell.toFixed(4);
+
+            // CHSH
+            const S_hopf = calcCHSH(aRad, apRad, bRad, bpRad, hopfCorrelation);
+            valCHSH.innerText = S_hopf.toFixed(4);
+
+            drawPlot(dTheta);
+        }
+
+        sliderA.addEventListener('input', updateSimulation);
+        sliderAp.addEventListener('input', updateSimulation);
+        sliderB.addEventListener('input', updateSimulation);
+        sliderBp.addEventListener('input', updateSimulation);
+
+        // Пресет Цирельсона (a=0°, a'=90°, b=45°, b'=135°)
+        document.getElementById('btn-tsirelson').addEventListener('click', () => {
+            sliderA.value = 0;
+            sliderAp.value = 90;
+            sliderB.value = 45;
+            sliderBp.value = 135;
+            updateSimulation();
+        });
+
+        // Сброс в 0°
+        document.getElementById('btn-align-zero').addEventListener('click', () => {
+            sliderA.value = 0;
+            sliderAp.value = 0;
+            sliderB.value = 0;
+            sliderBp.value = 0;
+            updateSimulation();
+        });
+
+        // Симуляция кликов детектора (No-Signaling)
+        document.getElementById('btn-sim-clicks').addEventListener('click', () => {
+            let aPlus = 0, bPlus = 0;
+            const N = 1000;
+            for (let i = 0; i < N; i++) {
+                if (Math.random() >= 0.5) aPlus++;
+                if (Math.random() >= 0.5) bPlus++;
+            }
+            document.getElementById('val-marginal-a').innerText = `${((aPlus / N) * 100).toFixed(1)}%`;
+            document.getElementById('val-marginal-b').innerText = `${((bPlus / N) * 100).toFixed(1)}%`;
+        });
+
+        // =====================================================================
+        // 5. 2D ГРАФИК КОРРЕЛЯЦИЙ (Canvas Plot)
+        // =====================================================================
+        const plotCanvas = document.getElementById('plot-canvas');
+        const pctx = plotCanvas.getContext('2d');
+
+        function drawPlot(currentTheta) {
+            const w = plotCanvas.width;
+            const h = plotCanvas.height;
+            pctx.clearRect(0, 0, w, h);
+
+            // Координатная сетка
+            pctx.strokeStyle = '#162a42';
+            pctx.lineWidth = 1;
+            pctx.beginPath();
+            pctx.moveTo(25, h / 2); pctx.lineTo(w - 10, h / 2); // E = 0
+            pctx.moveTo(25, 10); pctx.lineTo(25, h - 10);     // θ = 0
+            pctx.stroke();
+
+            // 1. Классическая треугольная пила Белла (Красный пунктир)
+            pctx.strokeStyle = '#ff5555';
+            pctx.lineWidth = 1.5;
+            pctx.setLineDash([4, 4]);
+            pctx.beginPath();
+            for (let x = 0; x <= w - 35; x++) {
+                const theta = (x / (w - 35)) * Math.PI;
+                const E = bellSawtooth(theta);
+                const y = h / 2 - E * (h / 2 - 16);
+                if (x === 0) pctx.moveTo(25 + x, y);
+                else pctx.lineTo(25 + x, y);
+            }
+            pctx.stroke();
+
+            // 2. Гладкий косинус Хопфа ТЭВ (Зеленый, предел 2√2)
+            pctx.strokeStyle = '#00ff88';
+            pctx.lineWidth = 2;
+            pctx.setLineDash([]);
+            pctx.beginPath();
+            for (let x = 0; x <= w - 35; x++) {
+                const theta = (x / (w - 35)) * Math.PI;
+                const E = hopfCorrelation(theta);
+                const y = h / 2 - E * (h / 2 - 16);
+                if (x === 0) pctx.moveTo(25 + x, y);
+                else pctx.lineTo(25 + x, y);
+            }
+            pctx.stroke();
+
+            // Текущая точка измерения θ_ab
+            const normTh = Math.min(Math.PI, Math.abs(currentTheta));
+            const curX = 25 + (normTh / Math.PI) * (w - 35);
+            const curY = h / 2 - hopfCorrelation(normTh) * (h / 2 - 16);
+
+            pctx.fillStyle = '#00d4ff';
+            pctx.beginPath();
+            pctx.arc(curX, curY, 4, 0, Math.PI * 2);
+            pctx.fill();
+        }
+
+        // =====================================================================
+        // 6. ЦИКЛ АНИМАЦИИ И РЕНДЕРА
+        // =====================================================================
+        let clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const time = clock.getElapsedTime();
+
+            // Синхронный Zitterbewegung-поворот солитонов
+            aliceSphere.torus.rotation.x = time * 2.2;
+            aliceSphere.torus.rotation.y = time * 1.5;
+            bobSphere.torus.rotation.x = -time * 2.2;
+            bobSphere.torus.rotation.y = -time * 1.5;
+
+            // Дыхание упругого моста вакуума
+            bridgeMesh.material.opacity = 0.25 + 0.15 * Math.sin(time * 3);
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Старт
+        updateSimulation();
+        animate();
+    </script>
+<a class="lang-switch" href="hopf_epr_tsirelson_tev-v1.html" hreflang="ru" style="position:fixed;right:14px;bottom:14px;z-index:2147483647;padding:6px 11px;border-radius:999px;background:#111827;color:#fff;font:600 12px/1.2 system-ui,sans-serif;text-decoration:none;opacity:.82;box-shadow:0 2px 10px rgba(0,0,0,.35)" title="Русская версия">RU</a></body>
+</html>

@@ -1,4 +1,4 @@
-name: Lean 4 Formal Verification
+name: Lean 4 verification
 
 on:
   push:
@@ -8,12 +8,35 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
-    name: Verify TEV Graph in Lean 4
+  kernel:
+    name: Build the TEV kernel and audit the manifest
     runs-on: ubuntu-latest
+    timeout-minutes: 120
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Build and Verify TEV Graph
-        uses: leanprover/lean-action@v1
+      - name: Install elan (Lean toolchain from lean/lean-toolchain)
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch the Mathlib cache
+        working-directory: lean
+        run: lake exe cache get
+
+      - name: Build the kernel (lake build)
+        working-directory: lean
+        run: lake build
+
+      - name: Export the manifest (lake exe tev_export)
+        working-directory: lean
+        run: lake exe tev_export
+
+      - name: Audit the manifest (axioms, DAG, fractions, theorem coverage)
+        run: python3 scripts/lean_manifest_audit.py
+
+      # Синхронизация статьи с ядром включается, когда в dist/ появится
+      # актуальная версия статьи (book_tree_latest.tex):
+      # - name: Article-kernel synchronization
+      #   run: python3 scripts/verify_manifest_sync_v2.py

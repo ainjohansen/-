@@ -4,64 +4,80 @@
 [![License: CC BY-NC-ND 4.0](https://shields.io./badge/License-CC%20BY--NC--ND%204.0-lightgrey.svg)](http://creativecommons.org/licenses/by-nc-nd/4.0/)
 [![CAE Verification](https://img.shields.io/badge/CAE%20Scripts-24%20Verified-success.svg)](scripts/)
 [![Interactive Labs](https://img.shields.io/badge/WebGL%203D-Live%20Online-cyan.svg)](https://ainjohansen.github.io/-/html/)
-[![AME2020 Fit](https://img.shields.io/badge/AME2020%20Nuclear-R%C2%B2%20%3D%2094.7%25-brightgreen.svg)](scripts/11_weizsacker.py)
-[![Lean 4 Verified](https://github.com/ainjohansen/-/actions/workflows/lean.yml/badge.svg)](https://github.com/ainjohansen/-/actions/workflows/lean.yml)
+[![Lean 4 Verified](https://github.com/ainjohansen/-/actions/workflows/lean.yml/badge.svg)](https://github.com/ainjohansen/-/actions/workflows/lean.yml) [![Legacy core](https://img.shields.io/badge/Legacy%20Lean%20core-archive-lightgrey.svg)](archive/lean_v8.0/)
 
 **[ RU ]** Единый упругий континуум. Отказ от пустоты, точечных сингулярностей и бинарного догматизма. Физическое пространство представляет собой квазинесжимаемую среду, в которой элементарные частицы, фундаментальные взаимодействия и сознание возникают как резонансные автоколебательные узлы (предельные циклы) разной степени добротности.  
 **[ EN ]** A unified elastic continuum. Rejecting the void, point-like singularities, and binary dogmatism. Physical space is an elastic quasi-incompressible medium where elementary particles, fundamental forces, and consciousness emerge as resonant limit-cycle nodes with varying degrees of Q-factor.
 
+
+---
+
+### 📌 Состояние ядра / Kernel status
+
+**[ RU ]** Старый Lean-блок перенесён в [`archive/lean_v8.0/`](archive/lean_v8.0/). Актуальное ядро лежит в [`lean/`](lean/) этого репозитория (синхронизируется из основного дерева разработки) и проверяется CI (`.github/workflows/lean.yml`): 128 модулей, 4942 публичные теоремы, 0 `sorry`, 0 пользовательских аксиом; `MainClaim` обратной задачи Кальдерона для упругости **доказан** (порт формализации `openai/math` + мост к формулировке ТЭВ).
+**[ EN ]** The legacy Lean block now lives in [`archive/lean_v8.0/`](archive/lean_v8.0/). The current kernel is in [`lean/`](lean/) of this repository (synced from the main development tree) and is verified by CI (`.github/workflows/lean.yml`): 128 modules, 4942 public theorems, 0 `sorry`, 0 custom axioms; the elasticity Calderón `MainClaim` is **proved** (a port of the `openai/math` formalization plus a bridge to our formulation).
 ---
 
 ### 🏷 Теги / Tags
-`#ТЭВ` `#ТопологическаяЭластодинамика` `#ТроичнаяЛогика` `#КритерийМизеса` `#ТорКлиффорда` `#МюонныйВодород` `#ФормулаКоидэ` `#НиколайБрусенцов`  
-`#TopologicalElastodynamics` `#TernaryLogic` `#HuberVonMises` `#CliffordTorus` `#MuonicHydrogen` `#KoideFormula` `#Twistronics` `#BundleSpace`
+`#ТЭВ` `#ТопологическаяЭластодинамика` `#КритерийМизеса` `#ТорКлиффорда` `#МюонныйВодород` `#ФормулаКоидэ`   
+`#TopologicalElastodynamics` `#HuberVonMises` `#CliffordTorus` `#MuonicHydrogen` `#KoideFormula` `#Twistronics` `#BundleSpace`
 
 ---
 
 ## 🔬 Интерактивные 3D-Лаборатории | Interactive WebGL Labs
 
-Модель верифицируется и визуализируется серией открытых интерактивных 3D-симуляций реального времени. Вычисления и рендеринг упругих полей выполняются непосредственно в браузере:
+**[ RU ]** Модель верифицируется и визуализируется серией открытых интерактивных 3D-симуляций реального времени. Вычисления и рендеринг упругих полей выполняются непосредственно в браузере:
+**[ EN ]** The model is verified and visualized by a series of open interactive real-time 3D simulations. The elastic-field computations and rendering run directly in the browser:
 
-*   🎯 **[Мюонный Водород и Радиус Протона (hydrogen_muonic_tev.html)](https://ainjohansen.github.io/-/html/hydrogen_muonic_tev.html)**  
+*   🎯 **[Мюонный Водород и Радиус Протона](https://ainjohansen.github.io/-/html/hydrogen_muonic_tev.html)** · **[EN](https://ainjohansen.github.io/-/html/hydrogen_muonic_tev_eng.html)**
     *Разрешение «протонной загадки» CREMA ($r_c = 4\lambda_p = 0.8412$ фм$) и GlueX ($R_m = 3\lambda_p = 0.6309$ фм$, форм-фактор $f = 3/4$). Расчет лэмбовского сдвига $2S_{1/2}-2P_{3/2}$ ($\Delta E_{\text{LS}} = 202.355$ мэВ, точность $0.007\%$). Наглядная геометрия Улингова погранслоя поляризации ($\lambda_e = 386$ фм$), двухчастичный вальс с честной отдачей ядра ($10.12\%$) вокруг барицентра и бегущая фазовая волна в трубке трилистника $T(3,2)$ с пучностями $uud$.*
-    
-*   🌊 **[Двухщелевой Опыт Электрона: Волна де Бройля (electron_double_slit_tev.html)](https://ainjohansen.github.io/-/html/electron_double_slit_tev.html)**  
+    **[ EN ]** *Resolving the “proton puzzle” of CREMA ($r_c = 4\lambda_p = 0.8412$ fm) and GlueX ($R_m = 3\lambda_p = 0.6309$ fm, form factor $f = 3/4$). Computation of the Lamb shift $2S_{1/2}-2P_{3/2}$ ($\Delta E_{\text{LS}} = 202.355$ meV, accuracy $0.007\%$). A visual geometry of the Uehling polarization boundary layer ($\lambda_e = 386$ fm), the two-body waltz with honest nuclear recoil ($10.12\%$) about the barycentre, and a travelling phase wave in the $T(3,2)$ trefoil tube with $uud$ antinodes.*
+
+*   🌊 **[Двухщелевой Опыт Электрона: Волна де Бройля](https://ainjohansen.github.io/-/html/electron_double_slit_tev.html)** · **[EN](https://ainjohansen.github.io/-/html/electron_double_slit_tev_eng.html)**
     *Корпускулярно-волновой дуализм без мистики «коллапса волновой функции». Компактный вихревой керн электрона $T(1,1)$ проходит строго через одну щель, в то время как его протяженный упругий шлейф деформации матрицы вакуума (волна-пилот $\lambda = h/p$) проходит через обе щели, интерферирует сам с собой и направляет солитон по узловым траекториям наименьшего сопротивления среды.*
+    **[ EN ]** *Wave–particle duality without the mystique of “wave-function collapse”. The compact vortex core of the electron $T(1,1)$ passes through exactly one slit, while its extended elastic deformation wake in the vacuum matrix (the pilot wave, $\lambda = h/p$) passes through both slits, interferes with itself and guides the soliton along nodal paths of least medium resistance.*
 
-*   🌀 **[3D-Струна Нейтрино и Осцилляции Френе--Серре (neutrino_interactive_3d.html)](https://ainjohansen.github.io/-/html/neutrino_interactive_3d.html)**  
+*   🌀 **[Струна Нейтрино и Осцилляции Френе--Серре](https://ainjohansen.github.io/-/html/neutrino_interactive_3d.html)** · **[EN](https://ainjohansen.github.io/-/html/neutrino_interactive_3d_eng.html)**
     *Динамика разомкнутой одномерной вихревой нити кручения в подвижном трехграннике Френе--Серре ($N_{\text{dof}} = 3$). Наглядная кинематика $V-A$ структуры и левой киральности, фазовый угол с вязкоупругим запаздыванием $\theta_\nu^{\text{phys}} \approx 2.4714$ рад, абсолютный спектр нормальной иерархии ($0.25, 8.67, 50.08$ мэВ, $\sum m_\nu = 59.0$ мэВ) и топологический запрет безнейтринного двойного бета-распада ($m_{\beta\beta} \equiv 0$, Дирак).*
+    **[ EN ]** *Dynamics of an open one-dimensional vortex filament of torsion in a moving Frenet–Serret frame ($N_{\text{dof}} = 3$). A visual kinematics of the $V-A$ structure and left chirality, the phase angle with viscoelastic lag $\theta_\nu^{\text{phys}} \approx 2.4714$ rad, the absolute normal-hierarchy spectrum ($0.25, 8.67, 50.08$ meV, $\sum m_\nu = 59.0$ meV) and the topological prohibition of neutrinoless double beta decay ($m_{\beta\beta} \equiv 0$, Dirac).*
 
-*   📐 **[3D-Компаратор Элементарных Частиц (particle_comparator_3d.html)](https://ainjohansen.github.io/-/html/particle_comparator_3d.html)**  
+*   📐 **[Компаратор Элементарных Частиц](https://ainjohansen.github.io/-/html/particle_comparator_3d.html)** · **[EN](https://ainjohansen.github.io/-/html/particle_comparator_3d_eng.html)**
     *Сравнительная анатомия фундаментальных дефектов в едином масштабе: базовый тороид электрона $T(1,1)$, обертоны намотки мюона ($N_2=6$) и тау-лептона ($N_3=15$), барионный узел-трилистник протона $T(3,2)$ на торе Клиффорда и разомкнутая нейтральная нить нейтрино. Прямая геометрическая демонстрация проекций девиатора Хейга--Вестергарда и инварианта Коидэ $Q = 2/3$.*
+    **[ EN ]** *Comparative anatomy of the fundamental defects at a single scale: the electron base toroid $T(1,1)$, the winding overtones of the muon ($N_2=6$) and tau lepton ($N_3=15$), the baryon trefoil knot of the proton $T(3,2)$ on the Clifford torus, and the open neutral neutrino filament. A direct geometric demonstration of the Haigh–Westergaard deviator projections and the Koide invariant $Q = 2/3$.*
 
-* 🔮 **[Квантовая Запутанность и Предел Цирельсона (hopf_epr_tsirelson_tev-v1.html)](https://ainjohansen.github.io/-/html/hopf_epr_tsirelson_tev-v1.html)**  
-  *Снятие мистики с квантовых корреляций: топологическая несепарабельность сплошной среды вакуума без сверхсветовых сигналов (теорема No-Signaling). Синглетная пара формирует единый двухцентровый дефект в континууме с глобальным спинорным параметром порядка $\boldsymbol{\Phi} \in \mathrm{SU}(2) \cong S^3$. Аксиома сепарабельности Белла $P(AB) = P(A)P(B)$ нарушена холизмом матрицы. Полуугол $\theta/2$ накрытия листа Мёбиуса возводится в квадрат порогом текучести Мизеса при контакте с детектором, формируя гладкий косинус $E = -\cos\theta_{ab}$. Наглядное превосходство квантовой кривой над классической треугольной пилой Белла ($S = 2.000$) с точным достижением предела Цирельсона $S_{\mathrm{CHSH}} = 2\sqrt{2} \approx 2.8284$.*
-  
-*   💥 **[Аннигиляция Солитонов: e⁺e⁻ → 2γ (annihilation_tev.html)](https://ainjohansen.github.io/-/html/annihilation_tev.html)**  
-    *Прямое 3D-моделирование лобового столкновения двух противоположно закрученных тороидальных вихрей $T(1,1)$. Пластический срыв предела текучести Губера — фон Мизеса ($\sigma_{\text{eq}} \ge \alpha G_0$), топологическое пересоединение вихревых трубок и трансформация локализованной энергии кернов в два разлетающихся поперечных волновых пакета чистого сдвига (фотоны $\gamma$) с точным сохранением энергии $2m_e c^2$ и соленоидальности.*
+* 🔮 **[Квантовая Запутанность и Предел Цирельсона](https://ainjohansen.github.io/-/html/hopf_epr_tsirelson_tev-v1.html)** · **[EN](https://ainjohansen.github.io/-/html/hopf_epr_tsirelson_tev-v1_eng.html)**
+  *Квантовые корреляций: топологическая несепарабельность сплошной среды вакуума без сверхсветовых сигналов (теорема No-Signaling). Синглетная пара формирует единый двухцентровый дефект в континууме с глобальным спинорным параметром порядка $\boldsymbol{\Phi} \in \mathrm{SU}(2) \cong S^3$. Аксиома сепарабельности Белла $P(AB) = P(A)P(B)$ нарушена холизмом матрицы. Полуугол $\theta/2$ накрытия листа Мёбиуса возводится в квадрат порогом текучести Мизеса при контакте с детектором, формируя гладкий косинус $E = -\cos\theta_{ab}$. Наглядное превосходство квантовой кривой над классической треугольной пилой Белла ($S = 2.000$) с точным достижением предела Цирельсона $S_{\mathrm{CHSH}} = 2\sqrt{2} \approx 2.8284$.*
+  **[ EN ]** *Demystifying quantum correlations: topological non-separability of the continuous vacuum medium without superluminal signals (the no-signaling theorem). The singlet pair forms a single two-center defect in the continuum with a global spinor order parameter $\boldsymbol{\Phi} \in \mathrm{SU}(2) \cong S^3$. Bell's separability axiom $P(AB) = P(A)P(B)$ is violated by the holism of the matrix. The half-angle $\theta/2$ of the Möbius-sheet covering is squared by the Mises yield threshold at contact with the detector, forming a smooth cosine $E = -\cos\theta_{ab}$. The quantum curve visibly beats the classical Bell sawtooth ($S = 2.000$), exactly reaching the Tsirelson bound $S_{\mathrm{CHSH}} = 2\sqrt{2} \approx 2.8284$.*
 
-*   💥 **[Глубоко Неупругое Рассеяние и Кварки: Анатомия Протона T(3,2) (dis_proton_quarks_tev-v2.html)](https://ainjohansen.github.io/-/html/dis_proton_quarks_tev-v2.html)**  
+*   💥 **[Аннигиляция Солитонов: e⁺e⁻ → 2γ](https://ainjohansen.github.io/-/html/annihilation_tev.html)** · **[EN](https://ainjohansen.github.io/-/html/annihilation_tev_eng.html)**
+    *Моделирование лобового столкновения двух противоположно закрученных тороидальных вихрей $T(1,1)$. Пластический срыв предела текучести Губера — фон Мизеса ($\sigma_{\text{eq}} \ge \alpha G_0$), топологическое пересоединение вихревых трубок и трансформация локализованной энергии кернов в два разлетающихся поперечных волновых пакета чистого сдвига (фотоны $\gamma$) с точным сохранением энергии $2m_e c^2$ и соленоидальности.*
+    **[ EN ]** *Modelling of the head-on collision of two oppositely twisted toroidal vortices $T(1,1)$. Plastic failure of the Huber–von Mises yield limit ($\sigma_{\text{eq}} \ge \alpha G_0$), topological reconnection of the vortex tubes, and transformation of the localized core energy into two outgoing transverse pure-shear wave packets (photons $\gamma$) with exact conservation of energy $2m_e c^2$ and solenoidality.*
+
+*   💥 **[Глубоко Неупругое Рассеяние и Кварки: Анатомия Протона T(3,2)](https://ainjohansen.github.io/-/html/dis_proton_quarks_tev-v2.html)** · **[EN](https://ainjohansen.github.io/-/html/dis_proton_quarks_tev-v2_eng.html)**
     *Динамика глубоко неупругого рассеяния (DIS) электрона на протоне в зависимости от переданного импульса $Q^2 \in [0.05, 20.0]\text{ ГэВ}^2$. Наглядный переход от сглаженной упругой зарядовой сферы Сакса ($r_c = 4\lambda_p = 0.841\text{ фм}$) к разрешению толстого вихревого керна трилистника $T(3,2)$ и трёх кварковых пучностей стоячей волны ($u, u, d$). Непрерывный эргодический кувырок протона по всем 3 осям, честное детектирование удара зонда в конкретную пучность с локальной вспышкой отдачи, угловым рассеянием электрона ($\theta_{\text{scat}}$) и расходящимися поперечными сдвиговыми волнами матрицы вакуума. Двойной 2D-график спада форм-фактора $G_E(Q^2)$ и масштабирования Бьёркена с валентным пиком строго при $x = 1/p = 1/3$ (интеграл Готтфрида $S_G = 1/3$). Доказательство конфайнмента «на салфетке» как топологической неделимости замкнутого узла.*
+    **[ EN ]** *Dynamics of deep inelastic scattering (DIS) of an electron on a proton as a function of momentum transfer $Q^2 \in [0.05, 20.0]\text{ GeV}^2$. A visual transition from the smoothed elastic Sachs charge sphere ($r_c = 4\lambda_p = 0.841$ fm) to the resolved thick vortex core of the trefoil $T(3,2)$ and three quark standing-wave antinodes ($u, u, d$). Continuous ergodic tumbling of the proton about all 3 axes, honest detection of a probe hit on a specific antinode with a local recoil flash, angular electron scattering ($\theta_{\text{scat}}$) and outgoing transverse shear waves of the vacuum matrix. A dual 2D plot of the form-factor falloff $G_E(Q^2)$ and Bjorken scaling with the valence peak exactly at $x = 1/p = 1/3$ (Gottfried integral $S_G = 1/3$). A “napkin” proof of confinement as the topological indivisibility of a closed knot.*
 
-*   🔮 **[Интерактивная 3D-модель: Дейтрон ($^2\mathrm{H}$) и изотопы гелия ($^3\mathrm{He}$, $^4\mathrm{He}$)](https://ainjohansen.github.io/-/html/nucleus_tev_3d-v1.html)**
-     Натянутая экранирующая сфера электрона $S^2$ нейтрона ($\Delta M_{np} = \frac{3}{16}\alpha M_p$). Синхронная квадрупольная оболочка ($Q_d > 0$) и тетраэдрическая компенсация в альфа-частице ($Q \approx 0$). Расчёт профиля $NN$-потенциала $V(r)$, кавитационного ядра отталкивания $r^{-6}$ и контактного пятна склеивания.
+*   🔮 **[Интерактивная модель: Дейтрон ($^2\mathrm{H}$) и изотопы гелия ($^3\mathrm{He}$, $^4\mathrm{He}$)](https://ainjohansen.github.io/-/html/nucleus_tev_3d-v1.html)** · **[EN](https://ainjohansen.github.io/-/html/nucleus_tev_3d-v1_eng.html)**
+     *Натянутая экранирующая сфера электрона $S^2$ нейтрона ($\Delta M_{np} = \frac{3}{16}\alpha M_p$). Синхронная квадрупольная оболочка ($Q_d > 0$) и тетраэдрическая компенсация в альфа-частице ($Q \approx 0$). Расчёт профиля $NN$-потенциала $V(r)$, кавитационного ядра отталкивания $r^{-6}$ и контактного пятна склеивания.*
+     **[ EN ]** *The stretched screening electron sphere $S^2$ of the neutron ($\Delta M_{np} = \frac{3}{16}\alpha M_p$). Synchronous quadrupole shell ($Q_d > 0$) and tetrahedral compensation in the alpha particle ($Q \approx 0$). Computation of the $NN$-potential profile $V(r)$, the cavitation repulsion core $r^{-6}$ and the contact gluing spot.*
 
-*   🔥 **[D-T Термоядерный Синтез и Кванты Энергии (fusion_dt_alpha_tev.html)](https://ainjohansen.github.io/-/html/fusion_dt_alpha_tev.html)**  
+*   🔥 **[D-T Термоядерный Синтез и Кванты Энергии](https://ainjohansen.github.io/-/html/fusion_dt_alpha_tev.html)** · **[EN](https://ainjohansen.github.io/-/html/fusion_dt_alpha_tev_eng.html)**
     *Интерактивная 3D-динамика термоядерной реакции $d + t \to {^4\text{He}} + n$. Преодоление кулоновского барьера Гамова $E_G = 32.16 \pi^2 \alpha m_e = 1183.5\text{ кэВ}$, образование промежуточного резонансного компаунд-ядра $^5\text{He}^*$ (64 кэВ), согласованного с 5 ячейками голономии тора Клиффорда ($p+q=5$), и топологический срыв в тетраэдр $^4\text{He}$ с вылетом быстрого нейтрона. Аналитический вывод энергии выхода реакции как четверти кванта Намбу $Q_{DT} = \frac{1}{4} E_0 = \frac{1}{4}\alpha^{-1} m_e = 17.506\text{ МэВ}$ (невязка к эксперименту всего 0.47%) и строгое квантовое разделение кинетической энергии по ячейкам: ровно 80% нейтрону ($E_n = \frac{M_\pi}{10} = 14.005\text{ МэВ}$) и 20% альфа-частице ($E_\alpha = 3.501\text{ МэВ}$). Живой 2D-график резонансного сечения Брейта — Вигнера $\sigma(E)$ и демонстрация эффекта спин-поляризации топлива (+50% к энерговыходу).*
+    **[ EN ]** *Interactive 3D dynamics of the fusion reaction $d + t \to {^4\text{He}} + n$. Tunnelling of the Gamow Coulomb barrier $E_G = 32.16 \pi^2 \alpha m_e = 1183.5$ keV, formation of the intermediate resonant compound nucleus $^5\text{He}^*$ (64 keV), consistent with the 5 holonomy cells of the Clifford torus ($p+q=5$), and topological collapse into the $^4\text{He}$ tetrahedron with emission of a fast neutron. An analytical derivation of the reaction output as a quarter of the Nambu quantum $Q_{DT} = \frac{1}{4} E_0 = \frac{1}{4}\alpha^{-1} m_e = 17.506$ MeV (only 0.47% off experiment) and a strict quantum partition of kinetic energy among the cells: exactly 80% to the neutron ($E_n = \frac{M_\pi}{10} = 14.005$ MeV) and 20% to the alpha particle ($E_\alpha = 3.501$ MeV). A live 2D plot of the Breit–Wigner resonance cross section $\sigma(E)$ and a demonstration of fuel spin polarization (+50% energy yield).*
 
-*   🚀 **[Твистроника](https://ainjohansen.github.io/-/html/twistronics_elastodynamics.html)** *(Файл в репозитории: [`html/twistronics_elastodynamics.html`](html/twistronics_elastodynamics.html))*
-3D-моделирование муарового континуума, BPS-баланса Губера–фон Мизеса и нефононной сверхпроводимости:
-* **Атомная реконструкция ($\theta_{\text{rec}} = 2.77^\circ$):** спонтанная конденсация гексагональной сети топологических солитонов сдвига шириной $w_{\text{DW}} = 0.810\text{ нм}$ и кавитационное сжатие узлов $AA$.
-* **BPS-критерий текучести Губера–фон Мизеса ($2J_2 = 3\sigma_m^2$):** аналитический вывод отношения потенциалов $w_0/w_1 = \sqrt{2/3} \approx 0.8165$ и первого магического угла бислоя $\theta_m^{(2)} = 1.082^\circ$.
-* **Коллапс скорости Ферми ($v_F^* \to 0$):** визуализация фазового «замерзания» электронов проводимости и расходимости эффективной массы $m^*(\theta) \to \infty$.
-* **Спектральная теорема Чебышёва для $N$-слоев:** квантование мультиплетов магических углов для трислоя TTG ($\theta_m^{(3)} = \sqrt{2}\theta_m = 1.530^\circ$) и 4-слоя T4G через золотое сечение ($\theta_m^{(4,1)} = \Phi \theta_m = 1.751^\circ$).
-* **Нефононная сверхпроводимость включений Эшелби:** локализация куперовского конденсата в гидростатических кавитационных полостях $AA$ с пиком $T_c^{\text{max}} = 3.18\text{ K}$.
-* **Критический порог гетерострейна ($\epsilon_{\text{crit}} = 0.201\%$):** разрушение плоской зоны и срыв BPS-резонанса внешним одноосным натяжением.
-* **Pre-contact Coulomb tail interference:** Destructive overlap of chiral strain deviators ($\Delta\mathcal{W}_{\text{gap}} < 0$) generating attractive stress long before core contact.
-* **Triaxial spin-locking:** Anti-phase 3-axis meshing $(\Omega_u, \Omega_v, \Omega_n)$ under $4\pi$ Möbius boundary conditions.
-* **Core reconnection threshold ($d^* = 2\alpha R_e$):** Cancellation of net topological winding ($\tau_{\text{sum}} = 0$) breaking closed soliton loops.
-* **Transverse $2\gamma$ emission:** Conversion of trapped stationary modes into two solenoidal wavepackets ($\pm \mathbf{e}_x$) with orthogonal circular polarizations.
-*   📁 **[Корневой каталог визуализаций](https://ainjohansen.github.io/-/html/)**
+*   🚀 **[Твистроника](https://ainjohansen.github.io/-/html/twistronics_elastodynamics.html)** · **[EN](https://ainjohansen.github.io/-/html/twistronics_elastodynamics_eng.html)** *(Файл в репозитории / Repository file: [`html/twistronics_elastodynamics.html`](html/twistronics_elastodynamics.html))*
+    3D-моделирование муарового континуума, BPS-баланса Губера–фон Мизеса и нефононной сверхпроводимости / 3D modelling of the moiré continuum, the Huber–von Mises BPS balance and non-phononic superconductivity:
+    * **Атомная реконструкция ($\theta_{\text{rec}} = 2.77^\circ$):** спонтанная конденсация гексагональной сети топологических солитонов сдвига шириной $w_{\text{DW}} = 0.810\text{ нм}$ и кавитационное сжатие узлов $AA$. / *Atomic reconstruction: spontaneous condensation of a hexagonal network of shear solitons with width $w_{\text{DW}} = 0.810$ nm and cavitation compression of $AA$ nodes.*
+    * **BPS-критерий текучести Губера–фон Мизеса ($2J_2 = 3\sigma_m^2$):** аналитический вывод отношения потенциалов $w_0/w_1 = \sqrt{2/3} \approx 0.8165$ и первого магического угла бислоя $\theta_m^{(2)} = 1.082^\circ$. / *Huber–von Mises BPS yield criterion: analytical derivation of the potential ratio $w_0/w_1 = \sqrt{2/3} \approx 0.8165$ and the first bilayer magic angle $\theta_m^{(2)} = 1.082^\circ$.*
+    * **Коллапс скорости Ферми ($v_F^* \to 0$):** визуализация фазового «замерзания» электронов проводимости и расходимости эффективной массы $m^*(\theta) \to \infty$. / *Fermi velocity collapse: visualization of the phase “freezing” of conduction electrons and the divergence of the effective mass $m^*(\theta) \to \infty$.*
+    * **Спектральная теорема Чебышёва для $N$-слоев:** квантование мультиплетов магических углов для трислоя TTG ($\theta_m^{(3)} = \sqrt{2}\theta_m = 1.530^\circ$) и 4-слоя T4G через золотое сечение ($\theta_m^{(4,1)} = \Phi \theta_m = 1.751^\circ$). / *Chebyshev spectral theorem for $N$ layers: quantization of magic-angle multiplets for TTG ($\theta_m^{(3)} = \sqrt{2}\theta_m = 1.530^\circ$) and T4G via the golden ratio ($\theta_m^{(4,1)} = \Phi \theta_m = 1.751^\circ$).*
+    * **Нефононная сверхпроводимость включений Эшелби:** локализация куперовского конденсата в гидростатических кавитационных полостях $AA$ с пиком $T_c^{\text{max}} = 3.18\text{ K}$. / *Non-phononic superconductivity of Eshelby inclusions: localization of the Cooper condensate in hydrostatic cavitation cavities $AA$ with a peak $T_c^{\text{max}} = 3.18$ K.*
+    * **Критический порог гетерострейна ($\epsilon_{\text{crit}} = 0.201\%$):** разрушение плоской зоны и срыв BPS-резонанса внешним одноосным натяжением. / *Critical heterostrain threshold: destruction of the flat band and failure of the BPS resonance under external uniaxial tension.*
+    * **Pre-contact Coulomb tail interference:** Destructive overlap of chiral strain deviators ($\Delta\mathcal{W}_{\text{gap}} < 0$) generating attractive stress long before core contact.
+    * **Triaxial spin-locking:** Anti-phase 3-axis meshing $(\Omega_u, \Omega_v, \Omega_n)$ under $4\pi$ Möbius boundary conditions.
+    * **Core reconnection threshold ($d^* = 2\alpha R_e$):** Cancellation of net topological winding ($\tau_{\text{sum}} = 0$) breaking closed soliton loops.
+    * **Transverse $2\gamma$ emission:** Conversion of trapped stationary modes into two solenoidal wavepackets ($\pm \mathbf{e}_x$) with orthogonal circular polarizations.
+*   📁 **[Корневой каталог визуализаций / Visualization root](https://ainjohansen.github.io/-/html/)**
 
 ---
 
@@ -69,45 +85,42 @@
 
 1. **Отказ от пустоты и точечных сингулярностей:**
    Физический вакуум — это непрерывный, изотропный, квазинесжимаемый гиперупругий 3D-континуум с модулем сдвига $G_0$ и плотностью $\rho_0$. Скорость света тождественна скорости поперечных волн сдвига: $c = \sqrt{G_0/\rho_0}$. Точечных частиц нет: материя представляет собой компактные кавитационные дефекты (области фазового разрежения в керне).
+   **[ EN ]** *Rejecting the void and point singularities:* physical vacuum is a continuous, isotropic, quasi-incompressible hyperelastic 3D continuum with shear modulus $G_0$ and density $\rho_0$. The speed of light equals the speed of transverse shear waves: $c = \sqrt{G_0/\rho_0}$. There are no point particles: matter consists of compact cavitation defects (regions of phase rarefaction in the core).
 2. **Времени и пространства как внешних контейнеров не существует:**
    * **Пространство:** 3 наблюдаемые проекции — это три собственных значения вещественного симметричного тензора девиатора напряжений Коши в пространстве Хейга — Вестергарда ($s_1 + s_2 + s_3 = 0$).
    * **Время:** реляционная фазовая переменная. Частица не «движется во времени», а *является* периодическим процессом. Время — это счетчик циклов: $\mathrm{d}\tau \equiv \mathrm{d}\Phi / \omega_0$.
    * **Масса покоя:** циклическая частота предельного цикла Пуанкаре: $M \equiv \frac{\hbar \omega}{c^2}$.
+   **[ EN ]** *There is no external container of time and space:* **Space** — the 3 observed projections are the three eigenvalues of the real symmetric Cauchy stress-deviator tensor in Haigh–Westergaard space ($s_1 + s_2 + s_3 = 0$). **Time** is a relational phase variable: a particle does not “move in time”, it *is* a periodic process; time is a cycle counter, $\mathrm{d}\tau \equiv \mathrm{d}\Phi / \omega_0$. **Rest mass** is the cyclic frequency of a Poincaré limit cycle: $M \equiv \frac{\hbar \omega}{c^2}$.
 3. **Ликвидация бесконечностей (Принцип конечной добротности):**
    В природе нет абсолютных бесконечностей. Идеальная несжимаемость регуляризована соотношением планковского и хаббловского масштабов: $\beta = G_0 / K \sim (l_P / R_H)^2 \sim 10^{-122}$. Продольный канал слабо пропускает энергию, ограничивая добротность базовых солитонов (протона и электрона) колоссальной, но конечной величиной:
    $Q \sim \beta^{-1} \sim 10^{122} \implies \tau_{\text{proton}} \sim 10^{90}\text{ лет}.$
+   **[ EN ]** *Elimination of infinities (finite-Q principle):* nature contains no absolute infinities. Ideal incompressibility is regularized by the ratio of the Planck and Hubble scales, $\beta = G_0 / K \sim (l_P / R_H)^2 \sim 10^{-122}$. The longitudinal channel transmits energy weakly, limiting the Q-factor of the basic solitons (proton and electron) to a huge but finite value: $Q \sim \beta^{-1} \sim 10^{122} \implies \tau_{\text{proton}} \sim 10^{90}$ years.
 4. **Онтологическая редукция: всего четыре лептона:**
    В 3D-континууме топологически устойчивы ровно **два класса фазовых дефектов**:
    * *Открытая 1D-нить Френе — Серре* (спиральность $\tau_0 = \pm 2$, заряд $Q=0$) $\implies$ **нейтрино ($\nu$) и антинейтрино ($\bar{\nu}$)**.
-   * *Замкнутый тороид Мёбиуса $T(1,1)$* ($4\pi$-период спинора, заряд $Q=\pm e$) $\implies$ **электрон ($e^-$) и позитрон ($e^+$)**.  
+   * *Замкнутый тороид Мёбиуса $T(1,1)$* ($4\pi$-период спинора, заряд $Q=\pm e$) $\implies$ **электрон ($e^-$) и позитрон ($e^+$)**.
    Мюон ($\mu$) и тау-лептон ($\tau$) — **не новые фундаментальные поколения**, а резонансные обертоны намотки ($N_2=6, N_3=15$) единого базового тороида.
+   **[ EN ]** *Ontological reduction: only four leptons:* in a 3D continuum exactly **two classes of phase defects** are topologically stable: the *open 1D Frenet–Serret filament* (helicity $\tau_0 = \pm 2$, charge $Q=0$) $\implies$ **neutrino ($\nu$) and antineutrino ($\bar{\nu}$)**; and the *closed Möbius toroid $T(1,1)$* ($4\pi$ spinor period, charge $Q=\pm e$) $\implies$ **electron ($e^-$) and positron ($e^+$)**. The muon ($\mu$) and tau lepton ($\tau$) are **not new fundamental generations** but resonant winding overtones ($N_2=6, N_3=15$) of the single base toroid.
 5. **Совесть как объективная физическая мера:**
    Этика — это волновая механика макросистем. Совесть ($M_{\text{сов}}$) — параметр фазового согласования локальной матрицы субъекта с объемным спектром матрицы целого:
    $M_{\text{сов}} = \frac{\operatorname{Tr}(\hat{\rho}_{\text{ind}} \hat{M}_{\text{coll}})}{\|\hat{M}_{\text{coll}}\|}.$
+   **[ EN ]** *Conscience as an objective physical measure:* ethics is the wave mechanics of macrosystems. Conscience ($M_{\text{cons}}$) is the phase-matching parameter between the local matrix of a subject and the bulk spectrum of the matrix of the whole: $M_{\text{cons}} = \frac{\operatorname{Tr}(\hat{\rho}_{\text{ind}} \hat{M}_{\text{coll}})}{\|\hat{M}_{\text{coll}}\|}$.
 
----
+*   📖 **[Книга ТЭВ в HTML](https://ainjohansen.github.io/-/html/book_tree_latest.html)** · **[EN](https://ainjohansen.github.io/-/html/book_tree_latest_eng.html)**
+    *Полный текст в автономном HTML с формулами MathML --- удобно читать и делиться ссылками. / The full book in standalone HTML with MathML formulas, easy to read and share.*
 
-## 📊 Ключевые аналитические результаты | Theoretical Benchmark
+*   🕸 **[Атлас графа ядра](https://ainjohansen.github.io/-/html/tev_dag_viewer-latest.html)**
+    *Интерактивный граф зависимостей ядра Lean с эпистемическими статусами узлов (DerivedTheorem, AnsatzOrEffectiveClosure и др.).*
+    **[ EN ]** *Interactive dependency graph of the Lean kernel with epistemic node statuses (DerivedTheorem, AnsatzOrEffectiveClosure, etc.).*
 
-Модель калибруется всего **двумя материальными параметрами среды**: пределом текучести вакуума $\alpha \approx 1/137.035999$ и базовым масштабом $m_p$. Все остальные величины выводятся аналитически:
-
-| Физический параметр | Источник в модели ТЭВ | Расчет ТЭВ | Эксперимент (CODATA / PDG) | Точность |
-| :--- | :--- | :---: | :---: | :---: |
-| **Зарядовый радиус $r_c$** | Топологический охват: $r_c = 4\lambda_p$ | **0.84123 фм** | $0.84087 \pm 0.00039$ фм | $\mathbf{0.04\%}$ |
-| **Массовый радиус $R_m$** | Пучности массы: $R_m = 3\lambda_p$ (форм-фактор $f = 3/4$) | **0.63092 фм** | $0.64 \pm 0.03$ фм (GlueX) | Совпадает |
-| **Лэмбовский сдвиг $\mu\text{H}$** | Свертка ядра $r_c$ с Улинговой поляризацией | **202.355 мэВ** | $202.371 \pm 0.002$ мэВ | $\mathbf{0.007\%}$ |
-| **Масса мюона $m_\mu$** | Обертон $N_2=6$, угол Лоде $\theta_0 = 2/9$, след погранслоя $\frac{1.5\alpha}{\pi}$ | **105.6588 МэВ** | $105.6584$ МэВ | $\mathbf{3.8\text{ ppm}}$ |
-| **Масса тау-лептона $m_\tau$** | Обертон $N_3=15$, угол Лоде $\theta_0 = 2/9$ | **1776.884 МэВ** | $1776.86 \pm 0.12$ МэВ | $\mathbf{13.5\text{ ppm}}$ |
-| **Отношение Коидэ $Q$** | Баланс текучести Мизеса: $2J_2 = 3\sigma_m^2 \implies Q = 2/3$ | **0.6666667** | $0.666661(7)$ | $\mathbf{8.5 \times 10^{-6}}$ |
-| **Аномалия электрона $a_e$** | Погранслой Прандтля--Стокса: $C_1 = 1/2$, $C_2 = 197/144 + \dots$ | **$1.159652181 \times 10^{-3}$** | $1.1596521806 \times 10^{-3}$ | $\mathbf{0.18\text{ ppb}}$ |
-| **Бозоны $W^\pm$ и $Z^0$** | Пластический срыв вихрей: $\sin^2\theta_W = 3/13$, погранслои $7/2$ и $5/4$ | **80.388 / 91.182 ГэВ** | $80.377 / 91.188$ ГэВ | $\mathbf{\le 0.014\%}$ |
-| **Бозон Хиггса $H^0$** | Радиальная дыхательная мода кавитационного ядра 6-го порядка | **126.25 ГэВ** | $125.25 \pm 0.17$ ГэВ | $\mathbf{0.80\%}$ |
-| **Шкала нейтрино $\mathcal{M}_\nu$** | 1D-редукция Френе--Серре ($N_{\text{dof}}=3$), $A_{1D}=\sqrt{1.2}$, $Q_\nu = 8/15$ | **12.2918 мэВ** | $\sum m_\nu = 59.0$ мэВ | Слеп. прогноз |
-| **Энергия D--T синтеза** | Поверхностный сброс кавитации: $Q_{DT} = \frac{1}{4} E_0 = \frac{1}{4}\alpha^{-1} m_e$ | **17.506 МэВ** | $17.589$ МэВ | $\mathbf{0.47\%}$ |
-| **Связь 3487 ядер AME2020** | Формула SEMF из кванта Намбу $E_0 = 70.025$ МэВ и угла $\theta_0 = 2/9$ | **$R^2 = 94.716\%$** | $\text{MAE} = 54.3\text{ кэВ/нукл}$ | 94.7% |
+*   📊 **[Численный бенчмарк](https://ainjohansen.github.io/-/html/numeric_benchmark.html)**
+    *Сводка численных и размерностных сверок книги и ядра: формулы Lean против напечатанных чисел (ppm), σ модели против σ измерения, согласованность дробей и манифеста. Перегенерируется автоматически при обновлении ядра или статьи.*
+    **[ EN ]** *Summary of the numerical and dimensional checks of the book and the kernel: Lean formulas vs printed numbers (ppm), model sigma vs measurement sigma, fraction and manifest consistency. Regenerated automatically whenever the kernel or the article changes.*
 
 ---
 
 © [2026] [Дмитрий Михайленко]
-Этот текст и материалы статьи распространяются на условиях международной лицензии **Creative Commons «Атрибуция — Некоммерческое использование — Без производных произведений» 4.0** (CC BY-NC-ND 4.0). 
-Вы можете свободно скачивать и делиться этим материалом, при условии обязательного указания моего авторства. Любое коммерческое использование или изменение текста запрещено.
+
+**[ RU ]** Этот текст и материалы статьи распространяются на условиях международной лицензии **Creative Commons «Атрибуция — Некоммерческое использование — Без производных произведений» 4.0** (CC BY-NC-ND 4.0). Вы можете свободно скачивать и делиться этим материалом, при условии обязательного указания моего авторства. Любое коммерческое использование или изменение текста запрещено.
+
+**[ EN ]** This text and the article materials are distributed under the **Creative Commons Attribution–NonCommercial–NoDerivatives 4.0** international license (CC BY-NC-ND 4.0). You may freely download and share this material provided that my authorship is clearly attributed. Any commercial use or modification of the text is prohibited.

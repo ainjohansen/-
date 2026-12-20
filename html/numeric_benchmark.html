@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Численный бенчмарк ТЭВ</title>
+<style>
+ :root { color-scheme: light dark; }
+ body { font-family: system-ui, sans-serif; margin: 0; padding: 24px; background: #0f172a; color: #e2e8f0; }
+ h1 { margin: 0 0 4px; font-size: 22px; }
+ h2 { margin: 28px 0 8px; font-size: 17px; border-bottom: 1px solid #334155; padding-bottom: 4px; }
+ .sub { color: #94a3b8; font-size: 13px; }
+ .cards { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
+ .card { background: #1e293b; border-radius: 8px; padding: 10px 14px; min-width: 160px; border-left: 4px solid #64748b; }
+ .card.ok { border-left-color: #4ade80; }
+ .card.warn { border-left-color: #facc15; }
+ .card.bad { border-left-color: #f87171; }
+ .card-title { font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: .04em; }
+ .card-big { font-size: 18px; font-weight: 600; margin: 2px 0; }
+ .card-sub { font-size: 12px; color: #cbd5e1; }
+ table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+ th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid #1e293b; vertical-align: top; }
+ th { color: #94a3b8; font-weight: 600; position: sticky; top: 0; background: #0f172a; }
+ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+ .badge { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 11.5px; }
+ .badge.ok { background: #14532d; color: #86efac; }
+ .badge.warn { background: #713f12; color: #fde68a; }
+ .badge.bad { background: #7f1d1d; color: #fecaca; }
+ .badge.unknown { background: #334155; color: #cbd5e1; }
+ input[type=search] { width: 320px; max-width: 100%; padding: 6px 10px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; margin: 8px 0; }
+ .lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+ .list-box { background: #1e293b; border-radius: 8px; padding: 10px 12px; font-size: 12.5px; }
+ .list-box b { color: #94a3b8; }
+ code { background: #1e293b; padding: 1px 4px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<h1>Численный бенчмарк ТЭВ</h1>
+<div class="sub">Сгенерировано из проверенных данных книги и ядра: 2026-12-20 07:42:51 UTC. Источник истины --- Lean-ядро и манифест, численные сверки --- Python-аудиты. Страница перегенерируется цепочкой <code>make audit-book</code>.</div>
+
+<div class="cards">
+<div class="card ok"><div class="card-title">Ядро Lean</div><div class="card-big">10826 объявлений</div><div class="card-sub">4942 публичных теорем, 128 модулей, 0 sorry, 0 аксиом</div></div>
+<div class="card ok"><div class="card-title">Численный аудит</div><div class="card-big">13 величин</div><div class="card-sub">13 в пределах округления; максимум 12.800 ppm</div></div>
+<div class="card ok"><div class="card-title">σ-сверка</div><div class="card-big">33 величин</div><div class="card-sub">сравнено 27 из 39</div></div>
+<div class="card ok"><div class="card-title">Дроби</div><div class="card-big">132 уникальных в ядре</div><div class="card-sub">в тексте ?; все есть в ядре</div></div>
+<div class="card ok"><div class="card-title">Аудит манифеста</div><div class="card-big">без фатальных</div><div class="card-sub">аксиомы/ DAG / дроби / покрытие</div></div>
+</div>
+
+<h2>Формулы ядра против напечатанных чисел (13)</h2>
+<input type="search" id="filterNumeric" placeholder="Фильтр: величина, число, ppm…" aria-label="Фильтр численной таблицы">
+<table id="numericTable">
+<thead><tr><th>Величина</th><th>Напечатано</th><th>Формула</th><th>Δ, ppm</th><th>Статус</th></tr></thead>
+<tbody>
+<tr data-status="ok"><td>m_e^(1) [МэВ]</td><td class="num">0.510979</td><td class="num">0.5109791703</td><td class="num"><span class="badge ok">0.333</span></td><td>в пределах округления</td></tr>
+<tr data-status="ok"><td>m_μ [МэВ]</td><td class="num">105.658381</td><td class="num">105.6583922</td><td class="num"><span class="badge ok">0.106</span></td><td>в пределах округления</td></tr>
+<tr data-status="ok"><td>m_τ [МэВ]</td><td class="num">1776.916</td><td class="num">1776.916185</td><td class="num"><span class="badge ok">0.104</span></td><td>в пределах округления</td></tr>
+<tr data-status="ok"><td>Q (Koide)</td><td class="num">0.666667</td><td class="num">0.6666666667</td><td class="num"><span class="badge ok">0.500</span></td><td>в пределах округления</td></tr>
+<tr data-status="ok"><td>sin²θ_W(M_Z)</td><td class="num">0.231350</td><td class="num">0.2313499356</td><td class="num"><span class="badge ok">0.278</span></td><td>в пределах округления</td></tr>
+<tr data-status="ok"><td>M_Z [ГэВ]</td><td class="num">91.1817</td><td class="num">91.18168805</td><td class="num"><span class="badge ok">0.131</span></td><td>в пределах округления</td></tr>
+<tr data-status="ok"><td>M_W [ГэВ]</td><td class="num">80.3884</td><td class="num">80.38837991</td><td class="num"><span class="badge ok">0.250</span></td><td>в пределах округления</td></tr>
+<tr data-status="ok"><td>v [ГэВ]</td><td class="num">246.206</td><td class="num">246.2063125</td><td class="num"><span class="badge ok">1.270</span></td><td>в пределах округления</td></tr>
+<tr data-status="ok"><td>ρ_V</td><td class="num">1.0112</td><td class="num">1.011212964</td><td class="num"><span class="badge ok">12.800</span></td><td>в пределах округления</td></tr>
+<tr data-status="ok"><td>E_b(²H) [МэВ]</td><td class="num">2.224442</td><td class="num">2.224441607</td><td class="num"><span class="badge ok">0.176</span></td><td>в пределах округления</td></tr>
+<tr data-status="ok"><td>ΔM_np [МэВ]</td><td class="num">1.29343</td><td class="num">1.293428238</td><td class="num"><span class="badge ok">1.360</span></td><td>в пределах округления</td></tr>
+<tr data-status="ok"><td>E_0 [МэВ]</td><td class="num">70.025</td><td class="num">70.02527710</td><td class="num"><span class="badge ok">3.960</span></td><td>в пределах округления</td></tr>
+<tr data-status="ok"><td>α_s(M_Z)</td><td class="num">0.118057</td><td class="num">0.1180569681</td><td class="num"><span class="badge ok">0.270</span></td><td>в пределах округления</td></tr>
+</tbody>
+</table>
+
+<h2>σ модели против σ измерения (33)</h2>
+<table id="sigmaTable">
+<thead><tr><th>Величина</th><th>Теория</th><th>Эксперимент</th><th>σ опыта</th><th>Класс</th></tr></thead>
+<tbody>
+<tr><td>Масса $m_e^{(1)}$</td><td class="num">0.510979</td><td class="num">0.51099895</td><td class="num"></td><td></td></tr>
+<tr><td>Масса $m_\mu$</td><td class="num">105.658381</td><td class="num">105.658375</td><td class="num"></td><td></td></tr>
+<tr><td>Масса $m_\tau$</td><td class="num">1776.916</td><td class="num">1776.93</td><td class="num">0.09</td><td></td></tr>
+<tr><td>Инвариант $Q$</td><td class="num">0.666667</td><td class="num">0.666661</td><td class="num">7e-06</td><td></td></tr>
+<tr><td>$\sin^2\theta_W(M_Z)$</td><td class="num">0.23135</td><td class="num">0.23129</td><td class="num">4e-05</td><td></td></tr>
+<tr><td>Масса $M_Z$</td><td class="num">91.1817</td><td class="num">91.188</td><td class="num">0.002</td><td></td></tr>
+<tr><td>Масса $M_W$</td><td class="num">80.3884</td><td class="num">80.369</td><td class="num">0.013000000000000001</td><td></td></tr>
+<tr><td>Масса $M_H$</td><td class="num">125.202</td><td class="num">125.2</td><td class="num">0.11</td><td></td></tr>
+<tr><td>Угол $\theta_C$</td><td class="num">0.2269</td><td class="num">0.22694</td><td class="num">0.00067</td><td></td></tr>
+<tr><td>Вакуумное $v$</td><td class="num">246.206</td><td class="num">246.21965</td><td class="num">6.000000000000001e-05</td><td></td></tr>
+<tr><td>Элемент $|V_{us}|$</td><td class="num">0.224926</td><td class="num">0.225</td><td class="num">0.00067</td><td></td></tr>
+<tr><td>Элемент $|V_{cb}|$</td><td class="num">0.04131</td><td class="num">0.04182</td><td class="num">0.0008500000000000001</td><td></td></tr>
+<tr><td>Фаза $\delta_{\mathrm{CP}}^{\mathrm{CKM}}$</td><td class="num">64.8</td><td class="num">65.5</td><td class="num">1.5</td><td></td></tr>
+<tr><td>Связь $\alpha_s(M_Z)$</td><td class="num">0.118057</td><td class="num">0.118</td><td class="num">0.0009000000000000001</td><td></td></tr>
+<tr><td>Связь $E_b(^2\mathrm{H})$</td><td class="num">2.224442</td><td class="num">2.224566</td><td class="num">4.9999999999999996e-05</td><td></td></tr>
+<tr><td>Форм-фактор $f$</td><td class="num">0.75</td><td class="num">0.76</td><td class="num">0.04</td><td></td></tr>
+<tr><td>$\Delta M_{np}$</td><td class="num">1.29343</td><td class="num">1.293332</td><td class="num">1e-06</td><td></td></tr>
+<tr><td>Момент $\mu_n$</td><td class="num">-1.913038</td><td class="num">-1.9130427</td><td class="num">5e-07</td><td></td></tr>
+<tr><td>Сдвиг $\Delta\tau$</td><td class="num">8.637</td><td class="num">8.5</td><td class="num"></td><td>ДВУСТОРОННЯЯ ЯЧЕЙКА (интервал a–b)</td></tr>
+<tr><td>Инвариант $Q_\nu$</td><td class="num">8.0</td><td class="num">5.0</td><td class="num"></td><td>КОЛОНКА «ЭКСПЕРИМЕНТ» НЕ СОДЕРЖИТ ЧИСЛА (текстовая пометка) — сверка по σ неприменима</td></tr>
+<tr><td>Масштаб $\mathcal{M}_\nu$</td><td class="num">12.29177</td><td class="num"></td><td class="num"></td><td>ПРЕДСКАЗАНИЕ (нет внешнего числа)</td></tr>
+<tr><td>$\Delta m_{21}^2$</td><td class="num">7.5172e-05</td><td class="num">7.49e-05</td><td class="num">1.9000000000000002e-06</td><td></td></tr>
+<tr><td>$\Delta m_{31}^2$</td><td class="num">0.0025080000000000002</td><td class="num">0.0025099999999999996</td><td class="num">2.7e-05</td><td></td></tr>
+<tr><td>Сумма $\sum m_\nu$</td><td class="num">0.059</td><td class="num">0.072</td><td class="num"></td><td>ВЕРХНИЙ ПРЕДЕЛ</td></tr>
+<tr><td>Цирельсон</td><td class="num">2.0</td><td class="num"></td><td class="num"></td><td>ПРЕДСКАЗАНИЕ (нет внешнего числа)</td></tr>
+<tr><td>Подавление ГВ</td><td class="num">0.0004646</td><td class="num"></td><td class="num"></td><td>ПРЕДСКАЗАНИЕ (нет внешнего числа)</td></tr>
+<tr><td>Асимметрия $\eta_B$</td><td class="num">6.080000000000001e-10</td><td class="num">6.120000000000001e-10</td><td class="num">4e-12</td><td></td></tr>
+<tr><td>Связь $\alpha_G$</td><td class="num">5.9058e-39</td><td class="num">5.9061e-39</td><td class="num">1.3e-43</td><td></td></tr>
+<tr><td>Константа $G_N^{\mathrm{pred}}$</td><td class="num">6.67391e-11</td><td class="num">6.6743e-11</td><td class="num">1.5000000000000001e-15</td><td></td></tr>
+<tr><td>Угол $\sin^2\theta_{13}$</td><td class="num">0.02129</td><td class="num">0.022</td><td class="num">0.0006000000000000001</td><td></td></tr>
+<tr><td>Квант $E_0$</td><td class="num">70.025</td><td class="num"></td><td class="num"></td><td>ПРЕДСКАЗАНИЕ (нет внешнего числа)</td></tr>
+<tr><td>Ускорение $a_0$</td><td class="num">1.04e-10</td><td class="num">1.2e-10</td><td class="num"></td><td></td></tr>
+<tr><td>Аудит SEMF</td><td class="num">0.043</td><td class="num">2020.0</td><td class="num"></td><td>КОЛОНКА «ЭКСПЕРИМЕНТ» НЕ СОДЕРЖИТ ЧИСЛА (текстовая пометка) — сверка по σ неприменима</td></tr>
+</tbody>
+</table>
+
+<h2>Сводка согласованности</h2>
+<div class="lists">
+<div class="list-box"><b>Канон дробей</b><br>Lean-ядро: <code>lean/build/canonical_rationals.json</code> (132 уникальных). Дроби текста статьи обязаны в нём присутствовать; обратное не требуется.</div>
+<div class="list-box"><b>Дроби текста, отсутствующие в ядре</b><br>нет</div>
+</div>
+
+<script id="benchmark-data" type="application/json">{"generated_utc": "2026-12-20 07:42:51 UTC", "kernel": {"declarations": 10826, "public_theorems": 4942, "modules": 128, "fractions": 142, "sorry": 0, "custom_axioms": 0}, "numeric": [{"name": "m_e^(1) [МэВ]", "printed": "0.510979", "formula": "0.5109791703", "ppm": 0.333}, {"name": "m_μ [МэВ]", "printed": "105.658381", "formula": "105.6583922", "ppm": 0.106}, {"name": "m_τ [МэВ]", "printed": "1776.916", "formula": "1776.916185", "ppm": 0.104}, {"name": "Q (Koide)", "printed": "0.666667", "formula": "0.6666666667", "ppm": 0.5}, {"name": "sin²θ_W(M_Z)", "printed": "0.231350", "formula": "0.2313499356", "ppm": 0.278}, {"name": "M_Z [ГэВ]", "printed": "91.1817", "formula": "91.18168805", "ppm": 0.131}, {"name": "M_W [ГэВ]", "printed": "80.3884", "formula": "80.38837991", "ppm": 0.25}, {"name": "v [ГэВ]", "printed": "246.206", "formula": "246.2063125", "ppm": 1.27}, {"name": "ρ_V", "printed": "1.0112", "formula": "1.011212964", "ppm": 12.8}, {"name": "E_b(²H) [МэВ]", "printed": "2.224442", "formula": "2.224441607", "ppm": 0.176}, {"name": "ΔM_np [МэВ]", "printed": "1.29343", "formula": "1.293428238", "ppm": 1.36}, {"name": "E_0 [МэВ]", "printed": "70.025", "formula": "70.02527710", "ppm": 3.96}, {"name": "α_s(M_Z)", "printed": "0.118057", "formula": "0.1180569681", "ppm": 0.27}], "numericMaxPpm": 12.8, "sigma": {"summary": {"rows_total": 39, "rows_compared": 27, "sigma_theor_coverage": {"text": 10, "printed_precision_bound": 17, "none": 0, "total": 27, "by_class": {"printed_precision_bound": ["m_e", "Q_koide", "sin2_thetaW", "M_Z", "M_W", "Параметр $\\rho$", "theta_C", "v_vev", "delta_CP", "E_b_deuteron", "form_factor", "Delta_M_np", "mu_n", "Связь $^4\\mathrm{He}$", "eta_B", "G_N_pred", "a_0_MOND"], "text_sigma_full": ["m_mu", "m_tau", "M_H", "V_us", "V_cb", "alpha_s", "sin2_theta13"], "text_explicit": ["dm2_21", "dm2_31", "alpha_G"]}}, "handbook_a2": {"ok": 18, "within_handbook_sigma": 4, "diverged": 2, "no_record": 3, "alternative_matches": ["V_us"]}, "sigma_exp_a3": {"printed_vs_handbook_diverged": ["Q_koide", "V_us", "delta_CP", "alpha_s", "E_b_deuteron", "Delta_M_np"], "printed_without_handbook": ["form_factor"], "printed_absent_handbook_used": ["m_e", "m_mu", "a_0_MOND"]}, "text_claims_unbound": {"ambiguous": [{"line": 2274, "sigma": 0.49, "cmp": "", "candidates": ["V_cb", "V_us", "delta_CP"]}], "no_key": [{"line": 1868, "sigma": 10.0, "cmp": ""}, {"line": 2875, "sigma": 10.0, "cmp": ">"}, {"line": 2875, "sigma": 50.0, "cmp": ">"}]}}, "rows": [{"name": "Масса $m_e^{(1)}$", "key": "m_e", "unit": "МэВ", "theory": 0.510979, "exp": 0.51099895, "sigma": null, "class": null}, {"name": "Масса $m_\\mu$", "key": "m_mu", "unit": "МэВ", "theory": 105.658381, "exp": 105.658375, "sigma": null, "class": null}, {"name": "Масса $m_\\tau$", "key": "m_tau", "unit": "МэВ", "theory": 1776.916, "exp": 1776.93, "sigma": 0.09, "class": null}, {"name": "Инвариант $Q$", "key": "Q_koide", "unit": null, "theory": 0.666667, "exp": 0.666661, "sigma": 7e-06, "class": null}, {"name": "$\\sin^2\\theta_W(M_Z)$", "key": "sin2_thetaW", "unit": null, "theory": 0.23135, "exp": 0.23129, "sigma": 4e-05, "class": null}, {"name": "Масса $M_Z$", "key": "M_Z", "unit": "ГэВ", "theory": 91.1817, "exp": 91.188, "sigma": 0.002, "class": null}, {"name": "Масса $M_W$", "key": "M_W", "unit": "ГэВ", "theory": 80.3884, "exp": 80.369, "sigma": 0.013000000000000001, "class": null}, {"name": "Масса $M_H$", "key": "M_H", "unit": "ГэВ", "theory": 125.202, "exp": 125.2, "sigma": 0.11, "class": null}, {"name": "Угол $\\theta_C$", "key": "theta_C", "unit": null, "theory": 0.2269, "exp": 0.22694, "sigma": 0.00067, "class": null}, {"name": "Вакуумное $v$", "key": "v_vev", "unit": "ГэВ", "theory": 246.206, "exp": 246.21965, "sigma": 6.000000000000001e-05, "class": null}, {"name": "Элемент $|V_{us}|$", "key": "V_us", "unit": null, "theory": 0.224926, "exp": 0.225, "sigma": 0.00067, "class": null}, {"name": "Элемент $|V_{cb}|$", "key": "V_cb", "unit": null, "theory": 0.04131, "exp": 0.04182, "sigma": 0.0008500000000000001, "class": null}, {"name": "Фаза $\\delta_{\\mathrm{CP}}^{\\mathrm{CKM}}$", "key": "delta_CP", "unit": "^\\circ", "theory": 64.8, "exp": 65.5, "sigma": 1.5, "class": null}, {"name": "Связь $\\alpha_s(M_Z)$", "key": "alpha_s", "unit": null, "theory": 0.118057, "exp": 0.118, "sigma": 0.0009000000000000001, "class": null}, {"name": "Связь $E_b(^2\\mathrm{H})$", "key": "E_b_deuteron", "unit": "МэВ", "theory": 2.224442, "exp": 2.224566, "sigma": 4.9999999999999996e-05, "class": null}, {"name": "Форм-фактор $f$", "key": "form_factor", "unit": null, "theory": 0.75, "exp": 0.76, "sigma": 0.04, "class": null}, {"name": "$\\Delta M_{np}$", "key": "Delta_M_np", "unit": "МэВ", "theory": 1.29343, "exp": 1.293332, "sigma": 1e-06, "class": null}, {"name": "Момент $\\mu_n$", "key": "mu_n", "unit": "\\mu_N", "theory": -1.913038, "exp": -1.9130427, "sigma": 5e-07, "class": null}, {"name": "Сдвиг $\\Delta\\tau$", "key": "delta_tau", "unit": null, "theory": 8.637, "exp": 8.5, "sigma": null, "class": "ДВУСТОРОННЯЯ ЯЧЕЙКА (интервал a–b)"}, {"name": "Инвариант $Q_\\nu$", "key": "Q_nu", "unit": null, "theory": 8.0, "exp": 5.0, "sigma": null, "class": "КОЛОНКА «ЭКСПЕРИМЕНТ» НЕ СОДЕРЖИТ ЧИСЛА (текстовая пометка) — сверка по σ неприменима"}, {"name": "Масштаб $\\mathcal{M}_\\nu$", "key": "M_nu_scale", "unit": "мэВ", "theory": 12.29177, "exp": null, "sigma": null, "class": "ПРЕДСКАЗАНИЕ (нет внешнего числа)"}, {"name": "$\\Delta m_{21}^2$", "key": "dm2_21", "unit": "эВ", "theory": 7.5172e-05, "exp": 7.49e-05, "sigma": 1.9000000000000002e-06, "class": null}, {"name": "$\\Delta m_{31}^2$", "key": "dm2_31", "unit": "эВ", "theory": 0.0025080000000000002, "exp": 0.0025099999999999996, "sigma": 2.7e-05, "class": null}, {"name": "Сумма $\\sum m_\\nu$", "key": "sum_m_nu", "unit": "эВ", "theory": 0.059, "exp": 0.072, "sigma": null, "class": "ВЕРХНИЙ ПРЕДЕЛ"}, {"name": "Цирельсон", "key": "circelson", "unit": null, "theory": 2.0, "exp": null, "sigma": null, "class": "ПРЕДСКАЗАНИЕ (нет внешнего числа)"}, {"name": "Подавление ГВ", "key": "gw_suppression", "unit": null, "theory": 0.0004646, "exp": null, "sigma": null, "class": "ПРЕДСКАЗАНИЕ (нет внешнего числа)"}, {"name": "Асимметрия $\\eta_B$", "key": "eta_B", "unit": null, "theory": 6.080000000000001e-10, "exp": 6.120000000000001e-10, "sigma": 4e-12, "class": null}, {"name": "Связь $\\alpha_G$", "key": "alpha_G", "unit": null, "theory": 5.9058e-39, "exp": 5.9061e-39, "sigma": 1.3e-43, "class": null}, {"name": "Константа $G_N^{\\mathrm{pred}}$", "key": "G_N_pred", "unit": null, "theory": 6.67391e-11, "exp": 6.6743e-11, "sigma": 1.5000000000000001e-15, "class": null}, {"name": "Угол $\\sin^2\\theta_{13}$", "key": "sin2_theta13", "unit": null, "theory": 0.02129, "exp": 0.022, "sigma": 0.0006000000000000001, "class": null}, {"name": "Квант $E_0$", "key": "E_0", "unit": "МэВ", "theory": 70.025, "exp": null, "sigma": null, "class": "ПРЕДСКАЗАНИЕ (нет внешнего числа)"}, {"name": "Ускорение $a_0$", "key": "a_0_MOND", "unit": "м/с", "theory": 1.04e-10, "exp": 1.2e-10, "sigma": null, "class": null}, {"name": "Аудит SEMF", "key": "SEMF_audit", "unit": "МэВ", "theory": 0.043, "exp": 2020.0, "sigma": null, "class": "КОЛОНКА «ЭКСПЕРИМЕНТ» НЕ СОДЕРЖИТ ЧИСЛА (текстовая пометка) — сверка по σ неприменима"}]}, "fractions": {"kernel_unique": 132, "tex_count": null, "missing_from_tex": []}, "fractionsOk": true, "manifestAudit": {"has_fatal": false, "axiom_gate": {"fatal": false, "sorry_modules": {}, "nonstandard_modules": {}, "allowed_usage": {"Quot.sound": 1989, "Classical.choice": 7042}, "declarations_with_axioms": 7056, "custom_axioms": [], "extra_nonstandard": []}, "coverage": {"public_theorems": 4942, "cited_in_tex": 819, "stale_in_tex": [], "uncited_public": 3788, "uncited_physics_count": 2090, "uncited_plumbing_filtered": 2025}}}</script>
+<script>
+(function () {
+  const input = document.getElementById('filterNumeric');
+  if (!input) return;
+  const rows = Array.from(document.querySelectorAll('#numericTable tbody tr'));
+  input.addEventListener('input', () => {
+    const q = input.value.toLowerCase().trim();
+    for (const row of rows) {
+      row.style.display = !q || row.textContent.toLowerCase().includes(q) ? '' : 'none';
+    }
+  });
+})();
+</script>
+</body>
+</html>

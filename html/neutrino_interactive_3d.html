@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <title>ТЭВ: 3D-Визуализация нейтрино (Ввинчивание спинора)</title>
+    <title>ТЭВ: 3D-Визуализация нейтрино (Ввинчивание спинора) — v2</title>
     <style>
         body { margin: 0; overflow: hidden; background: #010408; font-family: 'Segoe UI', Arial, sans-serif; color: #c0d8f0; user-select: none; }
         #canvas-container { width: 100vw; height: 100vh; display: block; }
@@ -39,8 +39,25 @@
     </style>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <!-- Постобработка (bloom). Если CDN недоступен — рендер пойдёт напрямую, без ошибок. -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 </head>
 <body>
+    <!--
+      v2 — исправления визуализации:
+        1) Порядок сегментов PlaneGeometry приведён к порядку записи вершин (N_U, N_S).
+        2) Отключён frustum culling для всех динамических объектов.
+        3) Осевая струна: Points со спрайтом свечения вместо Line (linewidth в WebGL не работает).
+        4) Крестообразная вторая лента (поворот на 90°) — лента видна с любого ракурса.
+        5) Профиль ширины sqrt(1-(2s)^4): ширина сохраняется почти по всей длине.
+        6) pixelRatio ограничен 2; bloom через EffectComposer с безопасным фолбэком.
+        7) Замедлен шаг ввинчивания, добавлено автовращение и корректный пресет «В лоб».
+    -->
     <div id="overlay">
         <h2>Нейтрино: 1D-спинорный солитон Мёбиуса</h2>
         <p><span class="badge spin">Спин 1/2</span> <span id="helicity-badge" class="badge helicity">Левая спиральность (v-c)</span></p>
@@ -61,6 +78,7 @@
         <button onclick="setCamera('side')">Вид сбоку</button>
         <button onclick="setCamera('head')">В лоб (Штопор)</button>
         <button onclick="setCamera('iso')">Изометрия</button>
+        <button id="btn-autorotate" onclick="toggleAutoRotate()">Вращение</button>
     </div>
 
     <div id="controls">
@@ -102,67 +120,153 @@
 
         const renderer = new THREE.WebGLRenderer({ antialias: true });
         renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        if (THREE.sRGBEncoding !== undefined) renderer.outputEncoding = THREE.sRGBEncoding;
+        if (THREE.ACESFilmicToneMapping !== undefined) {
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.05;
+        }
         container.appendChild(renderer.domElement);
 
         const controls = new THREE.OrbitControls(camera, renderer.domElement);
         controls.enableDamping = true;
         controls.dampingFactor = 0.06;
+        controls.autoRotateSpeed = 0.9;
+        controls.minDistance = 2.5;
+        controls.maxDistance = 40;
 
-        scene.add(new THREE.AmbientLight(0x1e293b, 1.2));
+        scene.add(new THREE.AmbientLight(0x1e293b, 1.4));
         const dirLight = new THREE.DirectionalLight(0x38bdf8, 1.5);
         dirLight.position.set(5, 10, 7);
         scene.add(dirLight);
+        const fillLight = new THREE.DirectionalLight(0x7dd3fc, 0.7);
+        fillLight.position.set(-6, -4, -5);
+        scene.add(fillLight);
 
-        // 1. Построение сплюснутой ленты Мёбиуса
-        const N_S = 120; // Сегменты вдоль нити
+        // ------------------------------------------------------------------
+        // Спрайт-«искра» для точек и свечения монополей
+        // ------------------------------------------------------------------
+        function makeGlowTexture() {
+            const size = 64;
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+            g.addColorStop(0.00, 'rgba(255,255,255,1.0)');
+            g.addColorStop(0.30, 'rgba(190,235,255,0.85)');
+            g.addColorStop(1.00, 'rgba(120,200,255,0.0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, size, size);
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.needsUpdate = true;
+            return tex;
+        }
+        const glowTexture = makeGlowTexture();
+
+        // ------------------------------------------------------------------
+        // 1. Ленты Мёбиуса: основная + перпендикулярная (крест)
+        //    ВАЖНО: сегменты заданы как (N_U, N_S), чтобы порядок вершин
+        //    совпадал с порядком записи в цикле: idx = i*(N_U+1) + j
+        // ------------------------------------------------------------------
+        const N_S = 160; // Сегменты вдоль нити
         const N_U = 8;   // Сегменты поперек ленты
         const L0 = 5.5;  // Базовая длина нити
         const W0 = 0.42; // Максимальная ширина ленты
 
-        const ribbonGeo = new THREE.PlaneGeometry(1, 1, N_S, N_U);
-        const ribbonMat = new THREE.MeshStandardMaterial({
+        const ribbonGeoA = new THREE.PlaneGeometry(1, 1, N_U, N_S);
+        const ribbonMatA = new THREE.MeshStandardMaterial({
             color: 0x00e5ff,
-            emissive: 0x003355,
-            roughness: 0.2,
-            metalness: 0.8,
+            emissive: 0x0a4a66,
+            emissiveIntensity: 0.45,
+            roughness: 0.35,
+            metalness: 0.25,
             side: THREE.DoubleSide,
             transparent: true,
-            opacity: 0.92
+            opacity: 0.82,
+            depthWrite: true
         });
-        const ribbonMesh = new THREE.Mesh(ribbonGeo, ribbonMat);
-        scene.add(ribbonMesh);
+        const ribbonMeshA = new THREE.Mesh(ribbonGeoA, ribbonMatA);
+        ribbonMeshA.frustumCulled = false;
+        scene.add(ribbonMeshA);
 
-        // Центральная яркая осевая струна (белый световод)
+        const ribbonGeoB = new THREE.PlaneGeometry(1, 1, N_U, N_S);
+        const ribbonMatB = new THREE.MeshBasicMaterial({
+            color: 0x7dd3fc,
+            transparent: true,
+            opacity: 0.22,
+            side: THREE.DoubleSide,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+        });
+        const ribbonMeshB = new THREE.Mesh(ribbonGeoB, ribbonMatB);
+        ribbonMeshB.frustumCulled = false;
+        ribbonMeshB.renderOrder = 2;
+        scene.add(ribbonMeshB);
+
+        // ------------------------------------------------------------------
+        // 2. Осевая струна: Points (видна с любого ракурса) + тонкая линия
+        // ------------------------------------------------------------------
         const spineGeo = new THREE.BufferGeometry();
         const spinePos = new Float32Array((N_S + 1) * 3);
         spineGeo.setAttribute('position', new THREE.BufferAttribute(spinePos, 3));
-        const spineMat = new THREE.LineBasicMaterial({ color: 0xffffff, linewidth: 2 });
-        const spineLine = new THREE.Line(spineGeo, spineMat);
+
+        const spinePointsMat = new THREE.PointsMaterial({
+            color: 0xffffff,
+            size: 0.085,
+            sizeAttenuation: true,
+            map: glowTexture,
+            transparent: true,
+            opacity: 0.95,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending
+        });
+        const spinePoints = new THREE.Points(spineGeo, spinePointsMat);
+        spinePoints.frustumCulled = false;
+        scene.add(spinePoints);
+
+        const spineLineMat = new THREE.LineBasicMaterial({
+            color: 0xbfefff, transparent: true, opacity: 0.55
+        });
+        const spineLine = new THREE.Line(spineGeo, spineLineMat);
+        spineLine.frustumCulled = false;
         scene.add(spineLine);
 
-        // Точечные рубиновые монополи на концах (маленькие светящиеся сферы)
-        const monoGeo = new THREE.SphereGeometry(0.038, 16, 16);
+        // ------------------------------------------------------------------
+        // 3. Точечные рубиновые монополи на концах
+        // ------------------------------------------------------------------
+        const monoGeo = new THREE.SphereGeometry(0.05, 16, 16);
         const monoMat = new THREE.MeshBasicMaterial({ color: 0xff1744 });
         const monoStart = new THREE.Mesh(monoGeo, monoMat);
         const monoEnd = new THREE.Mesh(monoGeo, monoMat);
-        scene.add(monoStart);
-        scene.add(monoEnd);
+        monoStart.frustumCulled = false;
+        monoEnd.frustumCulled = false;
+        scene.add(monoStart, monoEnd);
 
-        // Внутренние световые искры монополей
-        const sparkLight1 = new THREE.PointLight(0xff1744, 1.5, 2.0);
-        const sparkLight2 = new THREE.PointLight(0xff1744, 1.5, 2.0);
-        scene.add(sparkLight1);
-        scene.add(sparkLight2);
+        const glowMat = new THREE.SpriteMaterial({
+            map: glowTexture, color: 0xff3355,
+            transparent: true, opacity: 0.85,
+            depthWrite: false, blending: THREE.AdditiveBlending
+        });
+        const glowStart = new THREE.Sprite(glowMat);
+        const glowEnd = new THREE.Sprite(glowMat.clone());
+        glowStart.scale.set(0.55, 0.55, 1);
+        glowEnd.scale.set(0.55, 0.55, 1);
+        scene.add(glowStart, glowEnd);
 
-        // 2. Упругая 3D-сетка вакуума (деформируемая матрица сдвига)
+        const sparkLight1 = new THREE.PointLight(0xff1744, 1.5, 2.5);
+        const sparkLight2 = new THREE.PointLight(0xff1744, 1.5, 2.5);
+        scene.add(sparkLight1, sparkLight2);
+
+        // ------------------------------------------------------------------
+        // 4. Упругая 3D-сетка вакуума
+        // ------------------------------------------------------------------
         const GRID_X = 24, GRID_Y = 6, GRID_Z = 6;
         const baseGrid = [];
         const dotCoords = [];
 
-        for (let ix = -GRID_X/2; ix <= GRID_X/2; ix += 1.0) {
-            for (let iy = -GRID_Y/2; iy <= GRID_Y/2; iy += 1.0) {
-                for (let iz = -GRID_Z/2; iz <= GRID_Z/2; iz += 1.0) {
+        for (let ix = -GRID_X / 2; ix <= GRID_X / 2; ix += 1.0) {
+            for (let iy = -GRID_Y / 2; iy <= GRID_Y / 2; iy += 1.0) {
+                for (let iz = -GRID_Z / 2; iz <= GRID_Z / 2; iz += 1.0) {
                     dotCoords.push(ix, iy, iz);
                     baseGrid.push(new THREE.Vector3(ix, iy, iz));
                 }
@@ -175,11 +279,35 @@
             color: 0x1e3a5f, size: 0.045, transparent: true, opacity: 0.45
         });
         const gridPointsMesh = new THREE.Points(gridGeo, gridMat);
+        gridPointsMesh.frustumCulled = false;
         scene.add(gridPointsMesh);
 
-        // Переменные динамики
+        // ------------------------------------------------------------------
+        // 5. Постобработка: bloom (с безопасным фолбэком)
+        // ------------------------------------------------------------------
+        let composer = null;
+        try {
+            if (THREE.EffectComposer && THREE.RenderPass && THREE.UnrealBloomPass) {
+                composer = new THREE.EffectComposer(renderer);
+                composer.addPass(new THREE.RenderPass(scene, camera));
+                const bloom = new THREE.UnrealBloomPass(
+                    new THREE.Vector2(window.innerWidth, window.innerHeight),
+                    0.55,  // strength
+                    0.45,  // radius
+                    0.85   // threshold
+                );
+                composer.addPass(bloom);
+            }
+        } catch (e) {
+            console.warn('Bloom недоступен, рендер без постобработки:', e);
+            composer = null;
+        }
+
+        // ------------------------------------------------------------------
+        // 6. Состояние и UI
+        // ------------------------------------------------------------------
         let time = 0;
-        let isLeftHanded = true; // Спиральность нейтрино
+        let isLeftHanded = true;
         let activeMode = 'osc';
 
         function toggleHelicity() {
@@ -195,6 +323,12 @@
                 badge.innerText = "Правая спиральность (v-c)";
                 badge.style.background = "#dc2626";
             }
+        }
+
+        function toggleAutoRotate() {
+            controls.autoRotate = !controls.autoRotate;
+            document.getElementById('btn-autorotate')
+                .classList.toggle('active', controls.autoRotate);
         }
 
         function setMode(m) {
@@ -227,16 +361,22 @@
             if (pos === 'side') {
                 camera.position.set(0, 0, 11);
             } else if (pos === 'head') {
-                camera.position.set(9, 0.5, 0.5);
+                // Слегка сбоку, чтобы не смотреть строго вдоль оси X
+                camera.position.set(9, 3, 4);
             } else {
                 camera.position.set(0, 3.5, 11);
             }
             controls.target.set(0, 0, 0);
+            controls.update();
         }
 
-        const posAttribute = ribbonGeo.attributes.position;
-        const gridPositions = gridPointsMesh.geometry.attributes.position.array;
+        const posA = ribbonGeoA.attributes.position;
+        const posB = ribbonGeoB.attributes.position;
+        const gridPositions = gridGeo.attributes.position.array;
 
+        // ------------------------------------------------------------------
+        // 7. Анимация
+        // ------------------------------------------------------------------
         function animate() {
             requestAnimationFrame(animate);
 
@@ -246,20 +386,16 @@
             let A2 = parseFloat(document.getElementById('amp2').value);
             let A3 = parseFloat(document.getElementById('amp3').value);
 
-            // Если включен режим осцилляции — плавно перекачиваем энергию между модами
             if (activeMode === 'osc') {
                 const oscPhase = time * 0.4;
                 A1 = 0.18 * Math.pow(Math.sin(oscPhase), 2);
-                A2 = 0.85 * Math.pow(Math.sin(oscPhase + Math.PI/3), 2);
+                A2 = 0.85 * Math.pow(Math.sin(oscPhase + Math.PI / 3), 2);
                 A3 = 0.38 * Math.pow(Math.cos(oscPhase), 2);
             }
 
             time += 0.03 * speed;
 
-            // Горизонтальный полет слева направо вдоль оси X
             const xFly = (time * 2.4) % 24.0 - 12.0;
-
-            // Мода 1: Продольное дыхание нити
             const curL = L0 * (1.0 + A1 * Math.cos(time * 1.8));
 
             let pIdx = 0;
@@ -267,13 +403,12 @@
             const hSign = isLeftHanded ? 1.0 : -1.0;
 
             for (let i = 0; i <= N_S; i++) {
-                const sNorm = (i / N_S) - 0.5; // от -0.5 (хвост) до +0.5 (нос)
+                const sNorm = (i / N_S) - 0.5;   // -0.5 (хвост) … +0.5 (нос)
                 const s = sNorm * curL;
 
-                // Несущая ось X (горизонталь)
                 const xCore = xFly + s;
 
-                // Мода 3: Поперечно-изгибное вихляние (змеевидная волна в плоскости Y-Z)
+                // Мода 3: изгибная волна в плоскости Y-Z
                 const yCore = A3 * Math.sin(s * 2.0 - time * 3.5);
                 const zCore = A3 * Math.cos(s * 2.0 - time * 3.5) * 0.8;
 
@@ -283,29 +418,30 @@
 
                 if (i === 0) {
                     monoStart.position.set(xCore, yCore, zCore);
+                    glowStart.position.set(xCore, yCore, zCore);
                     sparkLight1.position.set(xCore, yCore, zCore);
                 }
                 if (i === N_S) {
                     monoEnd.position.set(xCore, yCore, zCore);
+                    glowEnd.position.set(xCore, yCore, zCore);
                     sparkLight2.position.set(xCore, yCore, zCore);
                 }
 
-                // ВИНТОВАЯ КИНЕМАТИКА ВВИНЧИВАНИЯ:
-                // Знак согласует шаг резьбы со скоростью полета, устраняя пробуксовку!
-                const phiDrill = - hSign * (xCore * pitch + time * 3.5);
+                // Винтовая кинематика ввинчивания (замедлена для читаемости)
+                const phiDrill = -hSign * (xCore * pitch + time * 1.0);
 
-                // Мёбиусный полуоборот на 180° вдоль струны
+                // Мёбиусный полуоборот вдоль струны
                 const phiMobius = Math.PI * (sNorm + 0.5);
 
-                // Мода 2: Стоячий торсионный маятник с узлом посередине
+                // Мода 2: стоячий торсионный узел
                 const phiTorsion = A2 * Math.sin(2.0 * Math.PI * sNorm) * Math.cos(time * 2.6);
 
                 const phiTotal = phiDrill + phiMobius + phiTorsion;
 
-                // Кавитационный конус ширины (нулевая ширина на монополях)
-                const w = W0 * Math.pow(Math.cos(Math.PI * sNorm), 2);
+                // Профиль ширины: сохраняется почти по всей длине,
+                // зануляется только у самых концов
+                const w = W0 * Math.sqrt(Math.max(0, 1 - Math.pow(2 * sNorm, 4)));
 
-                // Вектор нормали ленты перпендикулярен оси X
                 const ny = Math.cos(phiTotal);
                 const nz = Math.sin(phiTotal);
 
@@ -313,20 +449,22 @@
                     const uNorm = (j / N_U) - 0.5;
                     const u = uNorm * w;
 
-                    posAttribute.setXYZ(
-                        pIdx++,
-                        xCore,
-                        yCore + u * ny,
-                        zCore + u * nz
-                    );
+                    // Основная лента: поперечное направление (0, ny, nz)
+                    posA.setXYZ(pIdx, xCore, yCore + u * ny, zCore + u * nz);
+                    // Перпендикулярная лента: направление (0, -nz, ny)
+                    posB.setXYZ(pIdx, xCore, yCore - u * nz, zCore + u * ny);
+
+                    pIdx++;
                 }
             }
 
-            posAttribute.needsUpdate = true;
-            ribbonGeo.computeVertexNormals();
+            posA.needsUpdate = true;
+            posB.needsUpdate = true;
+            ribbonGeoA.computeVertexNormals();
+            ribbonGeoB.computeVertexNormals();
             spineGeo.attributes.position.needsUpdate = true;
 
-            // Упругая реакция матрицы среды на ввинчивание
+            // Упругая реакция матрицы среды
             for (let k = 0; k < baseGrid.length; k++) {
                 const bp = baseGrid[k];
                 const dx = bp.x - xFly;
@@ -334,29 +472,32 @@
                 if (Math.abs(dx) < curL * 0.55) {
                     const distPerpSq = bp.y * bp.y + bp.z * bp.z;
                     const envelope = Math.exp(-distPerpSq * 1.1) * Math.cos((dx / curL) * Math.PI);
-
-                    // Поперечный закручивающий сдвиг среды
                     const rotAngle = envelope * 0.45 * Math.sin(time * 3.0);
                     gridPositions[k * 3 + 0] = bp.x;
                     gridPositions[k * 3 + 1] = bp.y * Math.cos(rotAngle) - bp.z * Math.sin(rotAngle);
                     gridPositions[k * 3 + 2] = bp.y * Math.sin(rotAngle) + bp.z * Math.cos(rotAngle);
                 } else {
-                    // Мгновенный упругий возврат без остаточного следа
                     gridPositions[k * 3 + 0] = bp.x;
                     gridPositions[k * 3 + 1] = bp.y;
                     gridPositions[k * 3 + 2] = bp.z;
                 }
             }
-            gridPointsMesh.geometry.attributes.position.needsUpdate = true;
+            gridGeo.attributes.position.needsUpdate = true;
 
             controls.update();
-            renderer.render(scene, camera);
+
+            if (composer) {
+                composer.render();
+            } else {
+                renderer.render(scene, camera);
+            }
         }
 
         window.addEventListener('resize', () => {
             camera.aspect = window.innerWidth / window.innerHeight;
             camera.updateProjectionMatrix();
             renderer.setSize(window.innerWidth, window.innerHeight);
+            if (composer) composer.setSize(window.innerWidth, window.innerHeight);
         });
 
         animate();

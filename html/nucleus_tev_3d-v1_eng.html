@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+
+<html data-lang="en" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>TEV v5.2: Deuteron and Helium Isotopes (³He, ⁴He)</title>
+<style>
+    :root {
+      --bg: #040711;
+      --panel-bg: rgba(9, 15, 30, 0.86);
+      --border: rgba(56, 189, 248, 0.32);
+      --accent-cyan: #38bdf8;
+      --accent-gold: #f59e0b;
+      --accent-red: #ef4444;
+      --accent-green: #10b981;
+      --accent-violet: #818cf8;
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    #webgl-container {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    header {
+      position: absolute;
+      top: 14px;
+      left: 20px;
+      z-index: 10;
+      pointer-events: none;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9);
+    }
+    header h1 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    header h1 span {
+      background: linear-gradient(90deg, var(--accent-gold), var(--accent-cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    header p {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .glass-panel {
+      position: absolute;
+      z-index: 10;
+      background: var(--panel-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 15px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+    }
+
+    /* Левая панель */
+    #controls-panel {
+      top: 80px;
+      left: 20px;
+      width: 320px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .panel-section-title {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--accent-cyan);
+      margin-bottom: 2px;
+      font-weight: 700;
+    }
+
+    .isotope-selector {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .iso-btn {
+      background: #1e293b;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: var(--text);
+      padding: 8px 4px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+    }
+    .iso-btn:hover {
+      background: #334155;
+      border-color: var(--accent-cyan);
+    }
+    .iso-btn.active {
+      background: rgba(56, 189, 248, 0.25);
+      border-color: var(--accent-cyan);
+      color: #38bdf8;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.3);
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+    }
+    .control-label .val {
+      font-family: 'Courier New', monospace;
+      color: var(--accent-cyan);
+      font-weight: 700;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 6px;
+      background: #1e293b;
+      border-radius: 3px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent-cyan);
+      cursor: pointer;
+      box-shadow: 0 0 10px var(--accent-cyan);
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    button {
+      background: #1e293b;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text);
+      padding: 6px 8px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    button:hover {
+      background: #334155;
+      border-color: var(--accent-cyan);
+      color: #fff;
+    }
+    button.active {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.77rem;
+      cursor: pointer;
+    }
+    .checkbox-row input {
+      accent-color: var(--accent-cyan);
+      cursor: pointer;
+    }
+
+    /* Правая панель */
+    #metrics-panel {
+      top: 80px;
+      right: 20px;
+      width: 310px;
+    }
+
+    .metric-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 0.78rem;
+    }
+    .metric-name {
+      color: var(--text-muted);
+    }
+    .metric-val {
+      font-family: 'Courier New', monospace;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .status-badge {
+      display: inline-block;
+      width: 100%;
+      text-align: center;
+      padding: 6px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      margin-top: 8px;
+      text-transform: uppercase;
+      transition: 0.3s;
+    }
+    .status-repulsive {
+      background: rgba(239, 68, 68, 0.25);
+      color: #fca5a5;
+      border: 1px solid var(--accent-red);
+    }
+    .status-bound {
+      background: rgba(16, 185, 129, 0.25);
+      color: #6ee7b7;
+      border: 1px solid var(--accent-green);
+    }
+    .status-pion {
+      background: rgba(56, 189, 248, 0.22);
+      color: #7dd3fc;
+      border: 1px solid var(--accent-cyan);
+    }
+
+    /* Нижний 2D-график */
+    #graph-panel {
+      bottom: 20px;
+      right: 20px;
+      width: 360px;
+    }
+    #plot-canvas {
+      width: 100%;
+      height: 140px;
+      background: rgba(4, 7, 17, 0.78);
+      border-radius: 6px;
+      margin-top: 6px;
+      cursor: crosshair;
+    }
+
+    /* Инфо-легенда */
+    #legend-panel {
+      bottom: 20px;
+      left: 20px;
+      max-width: 530px;
+      font-size: 0.73rem;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+    #legend-panel b {
+      color: #fff;
+    }
+    .legend-dots {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 12px;
+      margin-top: 8px;
+    }
+    .legend-dot {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 920px) {
+      #controls-panel, #metrics-panel, #graph-panel, #legend-panel {
+        transform: scale(0.85);
+        transform-origin: top left;
+      }
+      #metrics-panel, #graph-panel {
+        transform-origin: top right;
+      }
+    }
+  </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body>
+<div id="webgl-container"></div>
+<header>
+<h1><span>TOPOLOGICAL ELASTODYNAMICS</span> • NUCLEAR CLUSTER</h1>
+<p>Thick smooth knots <i>T</i>(3,2), sphere <i>S</i>² of the neutron and the quadrupole shell of deuterium and helium</p>
+</header>
+<!-- Панель управления -->
+<div class="glass-panel" id="controls-panel">
+<div class="panel-section-title">Select nucleus isotope</div>
+<div class="isotope-selector">
+<div class="iso-btn active" id="btn-iso-h2">²H Deuteron<br/><span style="font-size:0.65rem;opacity:0.8;">(p + n)</span></div>
+<div class="iso-btn" id="btn-iso-he3">³He Helium-3<br/><span style="font-size:0.65rem;opacity:0.8;">(2p + n)</span></div>
+<div class="iso-btn" id="btn-iso-he4">⁴He Alpha<br/><span style="font-size:0.65rem;opacity:0.8;">(2p + 2n)</span></div>
+</div>
+<div class="panel-section-title" style="margin-top: 4px;">Internucleon scale</div>
+<div class="control-group">
+<div class="control-label">
+<span>Distance <i>r</i>:</span>
+<span class="val" id="val-r">1.08 fm</span>
+</div>
+<input id="slider-r" max="2.60" min="0.40" step="0.01" type="range" value="1.08"/>
+</div>
+<div class="btn-row">
+<button id="btn-core">Core (0.55 fm)</button>
+<button class="active" id="btn-bound">Well (1.08 fm)</button>
+<button id="btn-pion">Pion (2.00 fm)</button>
+</div>
+<div class="btn-row" style="grid-template-columns: 1fr 1fr;">
+<button id="btn-relax">Relaxation to the minimum</button>
+<button id="btn-dwave-toggle">Quadrupole <i>P<sub>D</sub></i> (×3)</button>
+</div>
+<div class="panel-section-title" style="margin-top: 6px;">TEV medium layers</div>
+<label class="checkbox-row">
+<input checked="" id="chk-quad" type="checkbox"/>
+<span>Quadrupole shell (<i>Q<sub>d</sub></i> &gt; 0)</span>
+</label>
+<label class="checkbox-row">
+<input checked="" id="chk-neutronshell" type="checkbox"/>
+<span>Stretched electron sphere <i>S</i>² (Δ<i>M<sub>np</sub></i>)</span>
+</label>
+<label class="checkbox-row">
+<input checked="" id="chk-adhesion" type="checkbox"/>
+<span>Contact spot of deviator screening</span>
+</label>
+<label class="checkbox-row">
+<input checked="" id="chk-pion" type="checkbox"/>
+<span>Pion phase exchange (<i>M<sub>π</sub></i> = 140 MeV)</span>
+</label>
+</div>
+<!-- Панель физических метрик -->
+<div class="glass-panel" id="metrics-panel">
+<div class="panel-section-title" id="iso-title">Deuteron parameters (²H)</div>
+<div class="metric-item">
+<span class="metric-name">Total binding energy <i>E<sub>b</sub></i>:</span>
+<span class="metric-val" id="m-eb" style="color: #34d399;">2.2246 MeV</span>
+</div>
+<div class="metric-item">
+<span class="metric-name">Energy per nucleon <i>E<sub>b</sub>/A</i>:</span>
+<span class="metric-val" id="m-eb-a" style="color: #6ee7b7;">1.1123 MeV/nucleon</span>
+</div>
+<div class="metric-item">
+<span class="metric-name">Local potential <i>V</i>(<i>r</i>):</span>
+<span class="metric-val" id="m-vr">-31.84 MeV</span>
+</div>
+<div class="metric-item">
+<span class="metric-name">Quadrupole moment <i>Q</i>:</span>
+<span class="metric-val" id="m-qd">+0.2859 e·fm²</span>
+</div>
+<div class="metric-item">
+<span class="metric-name">Fraction <i>D</i>-waves <i>P<sub>D</sub></i>:</span>
+<span class="metric-val" id="m-pd" style="color: #f59e0b;">3/52 (5.769%)</span>
+</div>
+<div class="metric-item">
+<span class="metric-name">Sphere tension <i>S</i>²:</span>
+<span class="metric-val" style="color: #38bdf8;">1.2868 MeV</span>
+</div>
+<div class="status-badge status-bound" id="status-badge">
+      Equilibrium binding well (<i>V</i>₀ ≈ -32.5 MeV)
+    </div>
+</div>
+<!-- Нижний 2D-график -->
+<div class="glass-panel" id="graph-panel">
+<div class="panel-section-title">Binding potential profile <i>V</i>(<i>r</i>)</div>
+<canvas height="140" id="plot-canvas" width="360"></canvas>
+</div>
+<!-- Легенда -->
+<div class="glass-panel" id="legend-panel">
+<b>Continuum ontology:</b> The proton carries an open shear knot (+1<i>e</i>). In the neutron the knot <i>T</i>(3,2) <i>fully confined</i> inside the stretched electron sphere <i>S</i>², screening the charge from outside (<i>Q</i><sub>ext</sub> = 0). The quadrupole shell of the medium tightly encloses the nucleus and rotates synchronously. In the alpha particle (⁴He), tetrahedral symmetry mutually cancels the quadrupole (<i>Q</i> ≈ 0).
+    <div class="legend-dots">
+<div class="legend-dot"><div class="dot" style="background: #f59e0b;"></div><span>Proton (knot <i>T</i>(3,2), +1<i>e</i>)</span></div>
+<div class="legend-dot"><div class="dot" style="background: #38bdf8; box-shadow: 0 0 6px #38bdf8;"></div><span>Sphere <i>S</i>² (neutron, proton inside)</span></div>
+<div class="legend-dot"><div class="dot" style="background: #818cf8;"></div><span>Quadrupole shell</span></div>
+<div class="legend-dot"><div class="dot" style="background: #10b981;"></div><span>Contact screening of deviators</span></div>
+</div>
+</div>
+<script>
+    /* =========================================================================
+       1. КОНСТАНТЫ И ИЗОТОПЫ ТЭВ (РАЗДЕЛ 8 МАНИФЕСТА v5.2)
+       ========================================================================= */
+    const ISOTOPES = {
+      h2: {
+        name: 'Deuteron parameters (²H)',
+        A: 2, Z: 1, N: 1,
+        Eb: 2.2246,
+        Eb_A: 1.1123,
+        Q: '+0.2859 e·fm²',
+        PD_str: '3/52 (5.769%)',
+        PD_val: 3 / 52,
+        r_eq: 1.08,
+        V0: -32.5
+      },
+      he3: {
+        name: 'Helium-3 parameters (³He)',
+        A: 3, Z: 2, N: 1,
+        Eb: 7.718,
+        Eb_A: 2.5727,
+        Q: '-0.0450 e·fm²',
+        PD_str: '~1.5% (compression)',
+        PD_val: 0.015,
+        r_eq: 1.05,
+        V0: -48.0
+      },
+      he4: {
+        name: 'Alpha particle parameters (⁴He)',
+        A: 4, Z: 2, N: 2,
+        Eb: 28.296,
+        Eb_A: 7.074,
+        Q: '0.0000 e·fm² (Sphere)',
+        PD_str: '0.0% (Doubly magic)',
+        PD_val: 0.0,
+        r_eq: 0.98,
+        V0: -92.0
+      }
+    };
+
+    let activeIsoKey = 'h2';
+
+    function calcV_NN(r) {
+      const iso = ISOTOPES[activeIsoKey];
+      const V_core = 32.0 * Math.pow(0.55 / r, 6);
+      const V_sigma = iso.V0 * Math.exp(-Math.pow((r - iso.r_eq) / 0.40, 2));
+      const x = r / 1.41;
+      const V_pion = -14.0 * (Math.exp(-x) / x) * (1 - Math.exp(-Math.pow(r / 0.8, 3)));
+      return V_core + V_sigma + V_pion;
+    }
+
+    function calcForce_NN(r) {
+      const dr = 0.005;
+      return -(calcV_NN(r + dr) - calcV_NN(r - dr)) / (2 * dr);
+    }
+
+    /* =========================================================================
+       2. THREE.JS СЦЕНА
+       ========================================================================= */
+    const container = document.getElementById('webgl-container');
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x040711, 0.035);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 4.0, 9.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.25;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.maxDistance = 22;
+    controls.minDistance = 3.2;
+
+    scene.add(new THREE.AmbientLight(0x1e293b, 2.0));
+
+    const dirLight1 = new THREE.DirectionalLight(0xffffff, 2.0);
+    dirLight1.position.set(7, 11, 8);
+    scene.add(dirLight1);
+
+    const dirLight2 = new THREE.DirectionalLight(0x38bdf8, 1.4);
+    dirLight2.position.set(-8, -4, -6);
+    scene.add(dirLight2);
+
+    const nucleusGroup = new THREE.Group();
+    scene.add(nucleusGroup);
+
+    /* =========================================================================
+       3. ТОЛСТЫЕ ГЛАДКИЕ УЗЛЫ T(3,2)
+       ========================================================================= */
+    class SmoothTrefoilCurve extends THREE.Curve {
+      constructor(scale = 0.31) {
+        super();
+        this.scale = scale;
+      }
+      getPoint(t, optionalTarget = new THREE.Vector3()) {
+        const phi = t * Math.PI * 2;
+        const x = (Math.sin(phi) + 2.0 * Math.sin(2.0 * phi)) * this.scale;
+        const y = (Math.cos(phi) - 2.0 * Math.cos(2.0 * phi)) * this.scale;
+        const z = (-Math.sin(3.0 * phi)) * this.scale * 1.1;
+        return optionalTarget.set(x, y, z);
+      }
+    }
+
+    const trefoilCurve = new SmoothTrefoilCurve(0.31);
+    const trefoilGeo = new THREE.TubeGeometry(trefoilCurve, 220, 0.096, 22, true);
+
+    function createWaveTexture(isProton) {
+      const cv = document.createElement('canvas');
+      cv.width = 1024;
+      cv.height = 64;
+      const ctx = cv.getContext('2d');
+
+      ctx.fillStyle = isProton ? '#9a3412' : '#0284c7';
+      ctx.fillRect(0, 0, cv.width, cv.height);
+
+      for (let x = 0; x < cv.width; x++) {
+        const u = x / cv.width;
+        const wave = Math.pow(Math.sin(u * Math.PI * 6), 2);
+        ctx.fillStyle = isProton
+          ? `rgba(254, 240, 138, ${0.15 + wave * 0.85})`
+          : `rgba(224, 242, 254, ${0.15 + wave * 0.85})`;
+        ctx.fillRect(x, 0, 1, cv.height);
+      }
+
+      const tex = new THREE.CanvasTexture(cv);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    const protonTex = createWaveTexture(true);
+    const neutronTex = createWaveTexture(false);
+
+    const protonMat = new THREE.MeshStandardMaterial({
+      map: protonTex,
+      color: 0xf59e0b,
+      emissive: 0xd97706,
+      emissiveIntensity: 0.6,
+      roughness: 0.22,
+      metalness: 0.8
+    });
+
+    const neutronMat = new THREE.MeshStandardMaterial({
+      map: neutronTex,
+      color: 0x38bdf8,
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.5,
+      roughness: 0.22,
+      metalness: 0.8
+    });
+
+    /* =========================================================================
+       4. СФЕРА S^2 НЕЙТРОНА И ПУЛ НУКЛОНОВ
+       ========================================================================= */
+    const SHELL_RADIUS = 1.35;
+
+    function buildNeutronShell() {
+      const g = new THREE.Group();
+
+      const innerGeo = new THREE.SphereGeometry(SHELL_RADIUS, 36, 26);
+      const innerMat = new THREE.MeshPhysicalMaterial({
+        color: 0x0284c7,
+        emissive: 0x0369a1,
+        emissiveIntensity: 0.35,
+        transparent: true,
+        opacity: 0.28,
+        roughness: 0.1,
+        metalness: 0.1,
+        transmission: 0.75,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      g.add(new THREE.Mesh(innerGeo, innerMat));
+
+      const gridGeo = new THREE.SphereGeometry(SHELL_RADIUS * 1.005, 22, 14);
+      const gridMat = new THREE.MeshBasicMaterial({
+        color: 0x38bdf8,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.45,
+        depthWrite: false
+      });
+      g.add(new THREE.Mesh(gridGeo, gridMat));
+
+      const ringGeo = new THREE.TorusGeometry(SHELL_RADIUS, 0.016, 14, 48);
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, depthWrite: false });
+      const ring1 = new THREE.Mesh(ringGeo, ringMat);
+      const ring2 = new THREE.Mesh(ringGeo, ringMat);
+      ring2.rotation.y = Math.PI / 2;
+      g.add(ring1);
+      g.add(ring2);
+
+      return g;
+    }
+
+    const protonNodes = [new THREE.Group(), new THREE.Group()];
+    const neutronNodes = [new THREE.Group(), new THREE.Group()];
+
+    protonNodes[0].add(new THREE.Mesh(trefoilGeo, protonMat));
+    protonNodes[1].add(new THREE.Mesh(trefoilGeo, protonMat));
+
+    neutronNodes[0].add(new THREE.Mesh(trefoilGeo, neutronMat));
+    const neutronShell0 = buildNeutronShell();
+    neutronNodes[0].add(neutronShell0);
+
+    neutronNodes[1].add(new THREE.Mesh(trefoilGeo, neutronMat));
+    const neutronShell1 = buildNeutronShell();
+    neutronNodes[1].add(neutronShell1);
+
+    const neutronShells = [neutronShell0, neutronShell1];
+
+    protonNodes.forEach(node => nucleusGroup.add(node));
+    neutronNodes.forEach(node => nucleusGroup.add(node));
+
+    /* =========================================================================
+       5. КВАДРУПОЛЬНАЯ ОБОЛОЧКА И ЭФФЕКТЫ
+       ========================================================================= */
+    const quadGeo = new THREE.SphereGeometry(1, 42, 32);
+    const quadMat = new THREE.MeshStandardMaterial({
+      color: 0x818cf8,
+      emissive: 0x4338ca,
+      emissiveIntensity: 0.28,
+      transparent: true,
+      opacity: 0.24,
+      wireframe: true,
+      depthWrite: false
+    });
+    const quadMesh = new THREE.Mesh(quadGeo, quadMat);
+    nucleusGroup.add(quadMesh);
+
+    const contactDiskGeo = new THREE.CylinderGeometry(0.65, 0.65, 0.08, 28, 1, false);
+    contactDiskGeo.rotateX(Math.PI / 2);
+    const contactDiskMat = new THREE.MeshBasicMaterial({
+      color: 0x10b981,
+      transparent: true,
+      opacity: 0.0,
+      wireframe: true,
+      depthWrite: false
+    });
+    const contactDisk = new THREE.Mesh(contactDiskGeo, contactDiskMat);
+    nucleusGroup.add(contactDisk);
+
+    const coreRings = new THREE.Group();
+    for (let i = 0; i < 4; i++) {
+      const rGeo = new THREE.RingGeometry(0.22 + i * 0.22, 0.25 + i * 0.22, 32);
+      const rMat = new THREE.MeshBasicMaterial({
+        color: 0xef4444,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.0,
+        depthWrite: false
+      });
+      const ring = new THREE.Mesh(rGeo, rMat);
+      ring.rotation.x = Math.PI / 2;
+      coreRings.add(ring);
+    }
+    nucleusGroup.add(coreRings);
+
+    // 6 УПРУГИХ ЖГУТОВ СДВИГА ВАКУУМА (ВМЕСТО ШАРИКОВ-ПИОНОВ)
+    const bridgeGeo = new THREE.CylinderGeometry(0.08, 0.08, 1.0, 16, 6, true);
+    const strainBridges = [];
+    for (let i = 0; i < 6; i++) {
+      const bMat = new THREE.MeshStandardMaterial({
+        color: 0xec4899,
+        emissive: 0xbe185d,
+        emissiveIntensity: 0.65,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.0,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      const bMesh = new THREE.Mesh(bridgeGeo, bMat);
+      bMesh.visible = false;
+      nucleusGroup.add(bMesh);
+      strainBridges.push(bMesh);
+    }
+
+    const _bridgeMid = new THREE.Vector3();
+    const _bridgeDir = new THREE.Vector3();
+    const _upY = new THREE.Vector3(0, 1, 0);
+
+    function setBridge(mesh, posA, posB, opacity, rotPhase) {
+      mesh.visible = opacity > 0.02;
+      if (!mesh.visible) return;
+      _bridgeMid.addVectors(posA, posB).multiplyScalar(0.5);
+      mesh.position.copy(_bridgeMid);
+      const dist = posA.distanceTo(posB);
+      mesh.scale.set(1, dist, 1);
+      _bridgeDir.subVectors(posB, posA).normalize();
+      mesh.quaternion.setFromUnitVectors(_upY, _bridgeDir);
+      mesh.material.opacity = opacity;
+      mesh.rotation.y = rotPhase;
+    }
+
+    /* =========================================================================
+       6. ГЕОМЕТРИЯ КЛАСТЕРА
+       ========================================================================= */
+    function updateClusterGeometry(rDist) {
+      const scaleDist = 2.4;
+      const d = (rDist * scaleDist) / 2;
+
+      if (activeIsoKey === 'h2') {
+        protonNodes[0].visible = true;
+        protonNodes[0].position.set(0, 0, -d);
+
+        protonNodes[1].visible = false;
+
+        neutronNodes[0].visible = true;
+        neutronNodes[0].position.set(0, 0, d);
+
+        neutronNodes[1].visible = false;
+
+      } else if (activeIsoKey === 'he3') {
+        const dTri = d * 1.05;
+        protonNodes[0].visible = true;
+        protonNodes[0].position.set(dTri * Math.cos(0), 0, dTri * Math.sin(0));
+
+        protonNodes[1].visible = true;
+        protonNodes[1].position.set(dTri * Math.cos(2 * Math.PI / 3), 0, dTri * Math.sin(2 * Math.PI / 3));
+
+        neutronNodes[0].visible = true;
+        neutronNodes[0].position.set(dTri * Math.cos(4 * Math.PI / 3), 0, dTri * Math.sin(4 * Math.PI / 3));
+
+        neutronNodes[1].visible = false;
+
+      } else if (activeIsoKey === 'he4') {
+        const dTetra = d * 0.85;
+        const norm = 1 / Math.sqrt(3);
+
+        protonNodes[0].visible = true;
+        protonNodes[0].position.set(dTetra * norm, dTetra * norm, dTetra * norm);
+
+        protonNodes[1].visible = true;
+        protonNodes[1].position.set(-dTetra * norm, -dTetra * norm, dTetra * norm);
+
+        neutronNodes[0].visible = true;
+        neutronNodes[0].position.set(dTetra * norm, -dTetra * norm, -dTetra * norm);
+
+        neutronNodes[1].visible = true;
+        neutronNodes[1].position.set(-dTetra * norm, dTetra * norm, -dTetra * norm);
+      }
+    }
+
+    /* =========================================================================
+       7. ИНТЕРФЕЙС
+       ========================================================================= */
+    let currentR = 1.08;
+    let targetR = 1.08;
+    let isRelaxing = false;
+    let dWaveAmp = 1.0;
+
+    const sliderR = document.getElementById('slider-r');
+    const valR = document.getElementById('val-r');
+    const mVr = document.getElementById('m-vr');
+    const mEb = document.getElementById('m-eb');
+    const mEbA = document.getElementById('m-eb-a');
+    const mQd = document.getElementById('m-qd');
+    const mPd = document.getElementById('m-pd');
+    const isoTitle = document.getElementById('iso-title');
+    const statusBadge = document.getElementById('status-badge');
+
+    const chkQuad = document.getElementById('chk-quad');
+    const chkNeutronShell = document.getElementById('chk-neutronshell');
+    const chkAdhesion = document.getElementById('chk-adhesion');
+    const chkPion = document.getElementById('chk-pion');
+    const btnDWave = document.getElementById('btn-dwave-toggle');
+    const btnRelax = document.getElementById('btn-relax');
+
+    function setGaugeIsotope(key) {
+      activeIsoKey = key;
+      const iso = ISOTOPES[key];
+      isoTitle.textContent = iso.name;
+      mEb.textContent = iso.Eb.toFixed(2) + ' MeV';
+      mEbA.textContent = iso.Eb_A.toFixed(2) + ' MeV/nucleon';
+      mQd.textContent = iso.Q;
+      mPd.textContent = iso.PD_str;
+      targetR = iso.r_eq;
+      isRelaxing = false;
+
+      document.querySelectorAll('.iso-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('btn-iso-' + key).classList.add('active');
+    }
+
+    document.getElementById('btn-iso-h2').addEventListener('click', () => setGaugeIsotope('h2'));
+    document.getElementById('btn-iso-he3').addEventListener('click', () => setGaugeIsotope('he3'));
+    document.getElementById('btn-iso-he4').addEventListener('click', () => setGaugeIsotope('he4'));
+
+    sliderR.addEventListener('input', (e) => {
+      isRelaxing = false;
+      targetR = parseFloat(e.target.value);
+    });
+
+    document.getElementById('btn-core').addEventListener('click', () => { isRelaxing = false; targetR = 0.55; });
+    document.getElementById('btn-bound').addEventListener('click', () => { isRelaxing = false; targetR = ISOTOPES[activeIsoKey].r_eq; });
+    document.getElementById('btn-pion').addEventListener('click', () => { isRelaxing = false; targetR = 2.00; });
+
+    btnRelax.addEventListener('click', () => { isRelaxing = true; });
+
+    btnDWave.addEventListener('click', () => {
+      if (dWaveAmp === 1.0) {
+        dWaveAmp = 3.0;
+        btnDWave.textContent = 'Quadrupole PD (x3 active)';
+        btnDWave.classList.add('active');
+      } else {
+        dWaveAmp = 1.0;
+        btnDWave.textContent = 'Quadrupole PD (normal)';
+        btnDWave.classList.remove('active');
+      }
+    });
+
+    /* =========================================================================
+       8. ГРАФИК V(r)
+       ========================================================================= */
+    const canvas = document.getElementById('plot-canvas');
+    const ctx = canvas.getContext('2d');
+
+    function drawPotentialPlot() {
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const rMin = 0.35, rMax = 2.6;
+      const vMin = -55, vMax = 45;
+
+      const toX = (r) => ((r - rMin) / (rMax - rMin)) * w;
+      const toY = (v) => h - ((v - vMin) / (vMax - vMin)) * h;
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      const y0 = toY(0);
+      ctx.moveTo(0, y0);
+      ctx.lineTo(w, y0);
+      ctx.stroke();
+
+      const iso = ISOTOPES[activeIsoKey];
+      const yEb = toY(-iso.Eb);
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.7)';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(0, yEb);
+      ctx.lineTo(w, yEb);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#34d399';
+      ctx.font = '10px monospace';
+      ctx.fillText(`Eb = -${iso.Eb.toFixed(1)} MeV`, toX(1.6), Math.max(12, yEb - 4));
+
+      ctx.lineWidth = 2.0;
+      ctx.strokeStyle = '#38bdf8';
+      ctx.beginPath();
+      for (let px = 0; px <= w; px += 2) {
+        const rVal = rMin + (px / w) * (rMax - rMin);
+        const vVal = Math.min(Math.max(calcV_NN(rVal), vMin), vMax);
+        const py = toY(vVal);
+        if (px === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      const curV = Math.min(Math.max(calcV_NN(currentR), vMin), vMax);
+      const curX = toX(currentR);
+      const curY = toY(curV);
+
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.arc(curX, curY, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+
+    canvas.addEventListener('click', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const ratio = (e.clientX - rect.left) / rect.width;
+      targetR = 0.35 + ratio * (2.6 - 0.35);
+      isRelaxing = false;
+    });
+
+    /* =========================================================================
+       9. АНИМАЦИОННЫЙ ЦИКЛ
+       ========================================================================= */
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const time = clock.getElapsedTime();
+
+      // Безопасная релаксация с защитой от вылета (clamping)
+      if (isRelaxing) {
+        const force = calcForce_NN(currentR);
+        const step = Math.max(-0.025, Math.min(0.025, force * 0.0016));
+        targetR += step;
+        targetR = Math.max(0.40, Math.min(2.60, targetR));
+
+        const req = ISOTOPES[activeIsoKey].r_eq;
+        if (Math.abs(force) < 0.08 && Math.abs(currentR - req) < 0.015) {
+          targetR = req;
+          isRelaxing = false;
+        }
+      }
+
+      currentR += (targetR - currentR) * 0.12;
+
+      valR.textContent = currentR.toFixed(2) + ' fm';
+      sliderR.value = currentR.toFixed(2);
+      const vVal = calcV_NN(currentR);
+      mVr.textContent = vVal.toFixed(2) + ' MeV';
+
+      if (currentR < 0.72) {
+        statusBadge.className = 'status-badge status-repulsive';
+        statusBadge.textContent = 'Repulsive cavitation core (r^-6)';
+      } else if (currentR >= 0.72 && currentR <= 1.45) {
+        statusBadge.className = 'status-badge status-bound';
+        statusBadge.textContent = 'Nucleon gluing: attraction well';
+      } else {
+        statusBadge.className = 'status-badge status-pion';
+        statusBadge.textContent = 'One-pion tail (r > 1.5 fm)';
+      }
+
+      updateClusterGeometry(currentR);
+
+      // Вращение ядра
+      nucleusGroup.rotation.y = time * 0.45;
+      nucleusGroup.rotation.x = Math.sin(time * 0.3) * 0.14;
+
+      // Прецессия нуклонов
+      const precSpeed = 1.3;
+      protonNodes.forEach(node => {
+        node.children[0].rotation.z = time * precSpeed;
+        node.children[0].rotation.y = time * 0.55;
+      });
+      neutronNodes.forEach(node => {
+        node.children[0].rotation.z = -time * precSpeed;
+        node.children[0].rotation.y = -time * 0.55;
+      });
+
+      // Бегущая волна по текстуре
+      protonTex.offset.x = (time * 0.5) % 1.0;
+      neutronTex.offset.x = (-time * 0.5) % 1.0;
+
+      // Сферы нейтронов
+      neutronShells.forEach(shell => {
+        shell.visible = chkNeutronShell.checked;
+        if (chkNeutronShell.checked) {
+          const breath = 1.0 + 0.02 * Math.sin(time * 3.5);
+          shell.scale.set(breath, breath, breath);
+        }
+      });
+
+      // Квадрупольная оболочка
+      quadMesh.visible = chkQuad.checked;
+      if (chkQuad.checked) {
+        const iso = ISOTOPES[activeIsoKey];
+        const pdRatio = iso.PD_val * dWaveAmp;
+        const scaleDist = 2.4;
+        const d = (currentR * scaleDist) / 2;
+
+        if (activeIsoKey === 'h2') {
+          const semiZ = (d + 1.25) * (1.0 + pdRatio * 1.5);
+          const semiXY = 1.45 * (1.0 - pdRatio * 0.65);
+          quadMesh.scale.set(semiXY, semiXY, semiZ);
+        } else if (activeIsoKey === 'he3') {
+          quadMesh.scale.set(d + 1.45, 1.40, d + 1.45);
+        } else {
+          const rad4 = d * 1.1 + 1.35;
+          quadMesh.scale.set(rad4, rad4, rad4);
+        }
+      }
+
+      // Контактное пятно
+      const showAdhesion = chkAdhesion.checked && currentR >= 0.70 && currentR <= 1.55;
+      if (showAdhesion) {
+        const wellIntensity = Math.exp(-Math.pow((currentR - ISOTOPES[activeIsoKey].r_eq) / 0.32, 2));
+        contactDisk.visible = true;
+        contactDiskMat.opacity = wellIntensity * 0.75;
+      } else {
+        contactDisk.visible = false;
+      }
+
+      // Ударный кор
+      if (currentR < 0.72) {
+        const intensity = Math.pow((0.72 - currentR) / 0.32, 2);
+        coreRings.children.forEach((ring, idx) => {
+          ring.material.opacity = Math.min(intensity * (1.0 - idx * 0.2), 0.9);
+          ring.scale.setScalar(1.0 + (time * 2.6 + idx * 0.3) % 1.4);
+        });
+      } else {
+        coreRings.children.forEach(ring => { ring.material.opacity = 0; });
+      }
+
+      // Пионный обмен между парами нуклонов
+      // Упругие жгуты сдвига вакуума (эванесцентная мода e^{-r/1.41})
+      const showBridges = chkPion.checked && currentR > 1.05;
+      const yukawaOpacity = showBridges
+        ? Math.min(0.85, Math.exp(-(currentR - 1.05) / 1.41) * 0.85)
+        : 0.0;
+
+      strainBridges.forEach(b => { b.visible = false; });
+
+      if (showBridges) {
+        const rot = time * 3.5;
+        if (activeIsoKey === 'h2') {
+          // Дейтрон: 1 жгут между протоном и нейтроном
+          setBridge(strainBridges[0], protonNodes[0].position, neutronNodes[0].position, yukawaOpacity, rot);
+        } else if (activeIsoKey === 'he3') {
+          // Гелий-3: 3 жгута по треугольнику
+          setBridge(strainBridges[0], protonNodes[0].position, protonNodes[1].position, yukawaOpacity, rot);
+          setBridge(strainBridges[1], protonNodes[0].position, neutronNodes[0].position, yukawaOpacity, rot + 1.0);
+          setBridge(strainBridges[2], protonNodes[1].position, neutronNodes[0].position, yukawaOpacity, rot + 2.0);
+        } else if (activeIsoKey === 'he4') {
+          // Альфа-частица ⁴He: 6 жгутов по всем рёбрам тетраэдра
+          const nodes = [protonNodes[0], protonNodes[1], neutronNodes[0], neutronNodes[1]];
+          let bIdx = 0;
+          for (let i = 0; i < 4; i++) {
+            for (let j = i + 1; j < 4; j++) {
+              setBridge(strainBridges[bIdx], nodes[i].position, nodes[j].position, yukawaOpacity, rot + bIdx * 0.8);
+              bIdx++;
+            }
+          }
+        }
+      }
+
+      drawPotentialPlot();
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    animate();
+  </script>
+<a class="lang-switch" href="nucleus_tev_3d-v1.html" hreflang="ru" style="position:fixed;right:14px;bottom:14px;z-index:2147483647;padding:6px 11px;border-radius:999px;background:#111827;color:#fff;font:600 12px/1.2 system-ui,sans-serif;text-decoration:none;opacity:.82;box-shadow:0 2px 10px rgba(0,0,0,.35)" title="Русская версия">RU</a></body>
+</html>

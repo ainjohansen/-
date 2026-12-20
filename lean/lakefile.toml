@@ -1,0 +1,29 @@
+name = "tevmaser"
+version = "0.5.8"
+keywords = ["math"]
+defaultTargets = ["tev"]
+allowNonModules = true
+
+[leanOptions]
+pp.unicode.fun = true # pretty-prints `fun a ↦ b`
+relaxedAutoImplicit = false
+weak.linter.mathlibStandardSet = true
+experimental.module = true
+maxSynthPendingDepth = 3
+maxHeartbeats = 2000000
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "tev"
+srcDir = "."
+roots = ["tev.TevMaster"]
+globs = ["tev.+"]
+
+[[lean_exe]]
+name = "tev_export"
+root = "tev.TevExport"
+supportInterpreter = true

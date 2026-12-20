@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+
+<html data-lang="en" lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>TEV: Electron — charge, vacuum polarization and magnetic dipole (v6)</title>
+<style>
+        body { margin: 0; overflow: hidden; background: #010408; font-family: 'Segoe UI', Arial, sans-serif; color: #c0d8f0; user-select: none; }
+        #canvas-container { width: 100vw; height: 100vh; display: block; }
+        #overlay {
+            position: absolute; top: 15px; left: 15px; background: rgba(3, 10, 22, 0.88);
+            padding: 14px 18px; border-radius: 8px; border: 1px solid #163858;
+            max-width: 430px; box-shadow: 0 4px 25px rgba(0,0,0,0.7); backdrop-filter: blur(6px);
+        }
+        h2 { margin: 0 0 6px 0; font-size: 14px; color: #38bdf8; text-transform: uppercase; letter-spacing: 1px; }
+        p { margin: 4px 0; font-size: 12px; line-height: 1.4; color: #94a3b8; }
+        .formula { font-family: Consolas, 'Courier New', monospace; font-size: 11px; color: #bae6fd; line-height: 1.5; }
+        .formula .hi { color: #fde68a; }
+        .formula .dim { color: #94a8c4; }
+        .badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: bold; margin-right: 3px; }
+        .mode { background: #0284c7; color: white; }
+        .smooth { background: #059669; color: white; }
+        .spinor { background: #7c3aed; color: white; }
+        .charge { background: #1d4ed8; color: white; }
+
+        #spin-bar {
+            width: 100%; height: 4px; background: #172554; border-radius: 2px;
+            overflow: hidden; margin: 4px 0 2px 0; border: 1px solid #1e3a8a;
+        }
+        #spin-fill {
+            height: 100%; width: 0%;
+            background: linear-gradient(90deg, #6d28d9, #c084fc, #f0abfc);
+        }
+        #spin-status { color: #c4b5fd; }
+
+        #controls {
+            position: absolute; bottom: 18px; left: 15px; background: rgba(3, 10, 22, 0.88);
+            padding: 12px 16px; border-radius: 8px; border: 1px solid #163858;
+            display: flex; flex-direction: column; gap: 7px; font-size: 12px;
+            box-shadow: 4px 4px 25px rgba(0,0,0,0.7); backdrop-filter: blur(6px);
+        }
+        .ctrl-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .ctrl-row span.lbl { max-width: 200px; }
+        input[type=range] { width: 140px; accent-color: #38bdf8; }
+        button {
+            background: #0f2744; border: 1px solid #1e4976; color: #7dd3fc;
+            padding: 4px 8px; border-radius: 4px; font-size: 11px; cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        button:hover { background: #1a497c; color: #ffffff; border-color: #38bdf8; }
+        button.active { background: #0284c7; color: white; border-color: #38bdf8; font-weight: bold; }
+        .btn-mini { display: inline-flex; gap: 4px; }
+
+        #cam-presets { position: absolute; top: 15px; right: 15px; display: flex; gap: 6px; }
+    </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<!-- Постобработка (bloom). Порядок подключения важен: EffectComposer до ShaderPass. -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+</head>
+<body>
+<!--
+      v6 — ЭЛЕКТРОН: ЗАРЯД, ПОЛЯРИЗАЦИЯ ВАКУУМА, МАГНИТНЫЙ ДИПОЛЬ, СПИН 1/2 (4π).
+
+      Что добавлено к v5:
+        • Поляризация вакуума вокруг траектории: виртуальные пары e⁺e⁻ в плоскости кольца
+          разворачиваются положительным концом к электрону (заряд −e). Это экранировка
+          затравочного заряда и «электрический монополь» модели.
+        • Магнитный диполь: тот же круговой поляризационный ток (движущийся заряд) даёт
+          магнитный момент μ = I·S вдоль оси +Y; показаны силовые линии диполя, полюса N/S
+          и вектор μ. μ_B = eℏ/(2m_e) = 9.27401·10⁻²⁴ Дж/Тл.
+        • Кнопка «Спин 1/2: 2 оборота»: спинорная ψ-стрелка на импульсе. После одного оборота
+          она переворачивается ψ → −ψ, после двух (4π) возвращается в исходное состояние.
+          В обычном режиме 4π-фаза показана полосой прогресса.
+
+      Геометрия и частоты — как в v5:
+        R_e = ƛ_C = 3.8616·10⁻¹³ м;  r_e = α·R_e = 2.8179·10⁻¹⁵ м;
+        f_обр = m_e c²/h = 1.23559·10²⁰ Гц;  f_прец = (q/p)·f_обр;
+        f_спин = f_обр/2 = 6.17795·10¹⁹ Гц.
+    -->
+<div id="overlay">
+<h2>Electron: charge and magnetic dipole</h2>
+<p>
+<span class="badge mode" id="mode-badge">e⁻ · T(1,1)</span>
+<span class="badge charge">charge −e</span>
+<span class="badge spinor">spin 1/2 · 4π</span>
+</p>
+<p class="formula" id="const-lines"></p>
+<p class="formula" id="prec-lines"></p>
+<p class="formula" id="scale-line"></p>
+<p class="formula" id="spin-status"></p>
+<div id="spin-bar"><div id="spin-fill"></div></div>
+<p>The pulse polarizes the vacuum around the trajectory: virtual e⁺e⁻ pairs turn their “+” toward the electron — this is the charge −e. The same circular polarization current creates a magnetic dipole μ = I·S along +Y (field lines and N/S poles). The spinor ψ returns to its initial state only after 2 turns (4π).</p>
+</div>
+<div id="cam-presets">
+<button onclick="setCamera('top')">Top view</button>
+<button onclick="setCamera('side')">Side view</button>
+<button onclick="setCamera('iso')">Isometric view</button>
+</div>
+<div id="controls">
+<div class="ctrl-row">
+<span class="lbl">Mode — toroidal knot T(p,q):</span>
+<span class="btn-mini">
+<button class="active" id="m-e" onclick="setMode('e')">e⁻ T(1,1)</button>
+<button id="m-mu" onclick="setMode('mu')">μ⁻ T(3,2)</button>
+<button id="m-tau" onclick="setMode('tau')">τ⁻ T(5,3)</button>
+</span>
+</div>
+<div class="ctrl-row">
+<span class="lbl">Layers:</span>
+<span class="btn-mini">
+<button class="active" id="btn-pol" onclick="togglePol()">Polarization</button>
+<button class="active" id="btn-mag" onclick="toggleMag()">Magnetic field</button>
+</span>
+</div>
+<div class="ctrl-row">
+<span class="lbl">Spin 1/2:</span>
+<button id="btn-spin" onclick="startSpinDemo()">2 turns → return</button>
+</div>
+<div class="ctrl-row">
+<span class="lbl">Playback speed:</span>
+<input id="speed" max="2" min="0" step="0.1" type="range" value="1.0"/>
+</div>
+<div class="ctrl-row">
+<span class="lbl">Decaying wake (τ, rad):</span>
+<input id="trail" max="4.0" min="0.2" step="0.05" type="range" value="1.8"/>
+</div>
+<div class="ctrl-row">
+<span class="lbl">Show amplitude r<sub>e</sub> ×K:</span>
+<input id="kscale" max="60" min="1" step="1" type="range" value="25"/>
+</div>
+<div class="ctrl-row">
+<span class="lbl">Scale α:</span>
+<span class="btn-mini">
+<button onclick="setK(1)">×1</button>
+<button onclick="setK(5)">×5</button>
+<button onclick="setK(15)">×15</button>
+<button onclick="setK(30)">×30</button>
+<button onclick="setK(60)">×60</button>
+</span>
+</div>
+<div class="ctrl-row">
+<span class="lbl">Run:</span>
+<button id="btn-pause" onclick="togglePause()">Pause</button>
+</div>
+</div>
+<div id="canvas-container"></div>
+<script>
+        // ------------------------------------------------------------------
+        // Физические константы и вычисляемые частоты
+        // ------------------------------------------------------------------
+        const C_LIGHT = 299792458;                 // м/с
+        const HBAR = 1.054571817e-34;              // Дж·с
+        const H_PLANCK = 6.62607015e-34;           // Дж·с
+        const M_E = 9.1093837015e-31;              // кг
+        const E_CHARGE = 1.602176634e-19;          // Кл
+        const ALPHA = 7.2973525693e-3;             // ≈ 1/137.036
+
+        const R_E_PHYS = HBAR / (M_E * C_LIGHT);             // ƛ_C = 3.8616·10⁻¹³ м
+        const R_EL_PHYS = ALPHA * R_E_PHYS;                  // r_e = 2.8179·10⁻¹⁵ м
+        const F_ORB = M_E * C_LIGHT * C_LIGHT / H_PLANCK;    // Гц (комптоновская частота)
+        const OMEGA_ORB = M_E * C_LIGHT * C_LIGHT / HBAR;    // рад/с
+        const F_SPIN = F_ORB / 2;                            // Гц (знак ψ → −ψ за оборот)
+        const MU_B = E_CHARGE * HBAR / (2 * M_E);            // магнетон Бора, Дж/Тл
+
+        const SUP = { '-': '⁻', '+': '', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+        function sci(x, d = 4) {
+            const s = x.toExponential(d);
+            const parts = s.split('e');
+            const exp = parseInt(parts[1], 10);
+            return parts[0] + '·10' + String(exp).split('').map(ch => SUP[ch]).join('');
+        }
+
+        // ------------------------------------------------------------------
+        // Визуальные константы и моды
+        // ------------------------------------------------------------------
+        const RING_R = 4.2;            // R_e на экране
+        const T_TOR_REV = 5.0;         // секунд на один оборот вокруг кольца (при скорости 1)
+        const N_TOR = 200;             // сегменты вдоль кольца (тор)
+        const N_TUBE = 14;             // сегменты вдоль сечения трубы
+        const M_TRAJ = 600;            // точек траектории/шлейфа
+        const N_PREC = 64;             // точек кольца прецессии
+        const GRID_LIM = 9;            // решётка среды
+        const POL_ANG = 40;            // угловых секторов поляризации
+        const POL_OFFSETS = [-2.6, -1.75, -1.0, 1.0, 1.75, 2.6]; // смещения от кольца
+        const DEMO_SPEED = 2.5;        // ускорение демонстрации 2 оборотов
+        const MAG_PLANES = 8;          // плоскостей силовых линий диполя
+        const MAG_SHELLS = [2.8, 4.6, 6.5]; // размеры петель поля
+        const MAG_SAMPLES = 56;
+
+        const MODES = {
+            e: {
+                badge: 'e⁻ · T(1,1)', p: 1, q: 1,
+                colorTorus: 0x0ea5e9, emissive: 0x075985,
+                baseRGB: [0.22, 0.74, 0.97],
+                modeColor: '#0284c7'
+            },
+            mu: {
+                badge: 'μ⁻ · T(3,2) (excited)', p: 3, q: 2,
+                colorTorus: 0x10b981, emissive: 0x065f46,
+                baseRGB: [0.10, 0.78, 0.56],
+                modeColor: '#059669'
+            },
+            tau: {
+                badge: 'τ⁻ · T(5,3) (excited)', p: 5, q: 3,
+                colorTorus: 0xf59e0b, emissive: 0x92400e,
+                baseRGB: [0.98, 0.66, 0.10],
+                modeColor: '#b45309'
+            }
+        };
+        let modeKey = 'e';
+        let mode = MODES[modeKey];
+
+        // ------------------------------------------------------------------
+        // Сцена, камера, рендерер, свет
+        // ------------------------------------------------------------------
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x010408, 0.016);
+
+        const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 200);
+        camera.position.set(8.99, 12.0, 18.31);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        if (THREE.sRGBEncoding !== undefined) renderer.outputEncoding = THREE.sRGBEncoding;
+        if (THREE.ACESFilmicToneMapping !== undefined) {
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.05;
+        }
+        container.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.minDistance = 3;
+        controls.maxDistance = 50;
+        controls.target.set(-2.0, 0, 1.3);
+
+        scene.add(new THREE.AmbientLight(0x1e293b, 1.5));
+        const dirLight = new THREE.DirectionalLight(0x38bdf8, 1.25);
+        dirLight.position.set(6, 12, 8);
+        scene.add(dirLight);
+        const fillLight = new THREE.DirectionalLight(0x7dd3fc, 0.65);
+        fillLight.position.set(-8, -5, -7);
+        scene.add(fillLight);
+        const warmLight = new THREE.DirectionalLight(0xffd27a, 0.35);
+        warmLight.position.set(5, -4, 6);
+        scene.add(warmLight);
+
+        // ------------------------------------------------------------------
+        // Текстура-«искра»
+        // ------------------------------------------------------------------
+        function makeGlowTexture() {
+            const size = 64;
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+            g.addColorStop(0.00, 'rgba(255,255,255,1.0)');
+            g.addColorStop(0.30, 'rgba(220,240,255,0.85)');
+            g.addColorStop(1.00, 'rgba(140,200,255,0.0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, size, size);
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.needsUpdate = true;
+            return tex;
+        }
+        const glowTexture = makeGlowTexture();
+
+        // ------------------------------------------------------------------
+        // 1. Тонкий тор (поверхность): C(Φ) + r·(cosΘ e_r + sinΘ e_y)
+        // ------------------------------------------------------------------
+        const torusGeo = new THREE.PlaneGeometry(1, 1, N_TUBE, N_TOR);
+        const torusMat = new THREE.MeshStandardMaterial({
+            color: 0x0ea5e9, emissive: 0x075985, emissiveIntensity: 0.4,
+            roughness: 0.35, metalness: 0.2, side: THREE.DoubleSide,
+            transparent: true, opacity: 0.10, depthWrite: false
+        });
+        const torusMesh = new THREE.Mesh(torusGeo, torusMat);
+        torusMesh.frustumCulled = false;
+        torusMesh.renderOrder = 1;
+        scene.add(torusMesh);
+
+        const torusWireMat = new THREE.MeshBasicMaterial({
+            color: 0x0ea5e9, wireframe: true, transparent: true,
+            opacity: 0.035, depthWrite: false, blending: THREE.AdditiveBlending
+        });
+        const torusWire = new THREE.Mesh(torusGeo, torusWireMat);
+        torusWire.frustumCulled = false;
+        torusWire.renderOrder = 1;
+        scene.add(torusWire);
+        const torPos = torusGeo.attributes.position;
+
+        // Направляющая осевая окружность (радиус R_e) — «на самом деле очень тонкое кольцо»
+        const GUIDE_N = 160;
+        const guidePos = new Float32Array(GUIDE_N * 3);
+        for (let k = 0; k < GUIDE_N; k++) {
+            const th = (k / GUIDE_N) * Math.PI * 2;
+            guidePos[k * 3] = RING_R * Math.cos(th);
+            guidePos[k * 3 + 1] = 0;
+            guidePos[k * 3 + 2] = RING_R * Math.sin(th);
+        }
+        const guideGeo = new THREE.BufferGeometry();
+        guideGeo.setAttribute('position', new THREE.BufferAttribute(guidePos, 3));
+        const guideMat = new THREE.PointsMaterial({
+            color: 0x1e4a6b, size: 0.04, sizeAttenuation: true,
+            transparent: true, opacity: 0.55, depthWrite: false
+        });
+        const guidePoints = new THREE.Points(guideGeo, guideMat);
+        guidePoints.frustumCulled = false;
+        scene.add(guidePoints);
+
+        // ------------------------------------------------------------------
+        // 2. Траектория импульса T(p,q) + гаснущий шлейф (одно облако точек,
+        //    цвет каждой точки зависит от отставания по фазе θ)
+        // ------------------------------------------------------------------
+        const trajPosArr = new Float32Array(M_TRAJ * 3);
+        const trajColArr = new Float32Array(M_TRAJ * 3);
+        const trajGeo = new THREE.BufferGeometry();
+        trajGeo.setAttribute('position', new THREE.BufferAttribute(trajPosArr, 3));
+        trajGeo.setAttribute('color', new THREE.BufferAttribute(trajColArr, 3));
+        const trajMat = new THREE.PointsMaterial({
+            size: 0.10, sizeAttenuation: true, map: glowTexture,
+            vertexColors: true, transparent: true, opacity: 1.0,
+            depthWrite: false, blending: THREE.AdditiveBlending
+        });
+        const trajPoints = new THREE.Points(trajGeo, trajMat);
+        trajPoints.frustumCulled = false;
+        trajPoints.renderOrder = 3;
+        scene.add(trajPoints);
+
+        // Гаснущий шлейф — отдельный слой крупных тёплых точек поверх кривой
+        const trailColArr = new Float32Array(M_TRAJ * 3);
+        const trailGeo = new THREE.BufferGeometry();
+        trailGeo.setAttribute('position', trajGeo.attributes.position);
+        trailGeo.setAttribute('color', new THREE.BufferAttribute(trailColArr, 3));
+        const trailMat = new THREE.PointsMaterial({
+            size: 0.32, sizeAttenuation: true, map: glowTexture,
+            vertexColors: true, transparent: true, opacity: 1.0,
+            depthWrite: false, blending: THREE.AdditiveBlending
+        });
+        const trailPoints = new THREE.Points(trailGeo, trailMat);
+        trailPoints.frustumCulled = false;
+        trailPoints.renderOrder = 3;
+        scene.add(trailPoints);
+
+        // Сам бегущий импульс
+        const beadMat = new THREE.SpriteMaterial({
+            map: glowTexture, color: 0xffe9a8,
+            transparent: true, opacity: 1.0,
+            depthWrite: false, blending: THREE.AdditiveBlending
+        });
+        const beadSprite = new THREE.Sprite(beadMat);
+        beadSprite.scale.set(0.85, 0.85, 1);
+        beadSprite.renderOrder = 5;
+        scene.add(beadSprite);
+
+        const beadCore = new THREE.Mesh(
+            new THREE.SphereGeometry(0.07, 14, 14),
+            new THREE.MeshBasicMaterial({ color: 0xfff8e0 })
+        );
+        beadCore.frustumCulled = false;
+        scene.add(beadCore);
+
+        const beadLight = new THREE.PointLight(0xffd27a, 2.2, 6.0);
+        scene.add(beadLight);
+
+        // ------------------------------------------------------------------
+        // 3. Индикатор прецессии: сечение трубы в точке импульса + вектор
+        // ------------------------------------------------------------------
+        const precPosArr = new Float32Array(N_PREC * 3);
+        const precGeo = new THREE.BufferGeometry();
+        precGeo.setAttribute('position', new THREE.BufferAttribute(precPosArr, 3));
+        const precMat = new THREE.LineBasicMaterial({
+            color: 0xffc857, transparent: true, opacity: 0.75,
+            blending: THREE.AdditiveBlending, depthWrite: false
+        });
+        const precLoop = new THREE.LineLoop(precGeo, precMat);
+        precLoop.frustumCulled = false;
+        precLoop.renderOrder = 4;
+        scene.add(precLoop);
+
+        const vecPosArr = new Float32Array(2 * 3);
+        const vecGeo = new THREE.BufferGeometry();
+        vecGeo.setAttribute('position', new THREE.BufferAttribute(vecPosArr, 3));
+        const vecMat = new THREE.LineBasicMaterial({
+            color: 0xffe4a0, transparent: true, opacity: 0.95,
+            blending: THREE.AdditiveBlending, depthWrite: false
+        });
+        const vecLine = new THREE.LineSegments(vecGeo, vecMat);
+        vecLine.frustumCulled = false;
+        vecLine.renderOrder = 4;
+        scene.add(vecLine);
+
+        const centerDotMat = new THREE.SpriteMaterial({
+            map: glowTexture, color: 0xffb020,
+            transparent: true, opacity: 0.9,
+            depthWrite: false, blending: THREE.AdditiveBlending
+        });
+        const centerDot = new THREE.Sprite(centerDotMat);
+        centerDot.scale.set(0.28, 0.28, 1);
+        centerDot.renderOrder = 4;
+        scene.add(centerDot);
+
+        // ------------------------------------------------------------------
+        // 4. Среда: лёгкая рябь решётки в плоскости кольца
+        // ------------------------------------------------------------------
+        const gridBase = [];
+        for (let x = -GRID_LIM; x <= GRID_LIM; x += 1) {
+            for (let z = -GRID_LIM; z <= GRID_LIM; z += 1) {
+                gridBase.push(x, z);
+            }
+        }
+        const GRID_N = gridBase.length / 2;
+        const gridPosArr = new Float32Array(GRID_N * 3);
+        const gridColArr = new Float32Array(GRID_N * 3);
+        const gridGeo = new THREE.BufferGeometry();
+        gridGeo.setAttribute('position', new THREE.BufferAttribute(gridPosArr, 3));
+        gridGeo.setAttribute('color', new THREE.BufferAttribute(gridColArr, 3));
+        const gridMat = new THREE.PointsMaterial({
+            size: 0.05, sizeAttenuation: true, vertexColors: true,
+            map: glowTexture, transparent: true, opacity: 0.45,
+            depthWrite: false, blending: THREE.AdditiveBlending
+        });
+        const gridPoints = new THREE.Points(gridGeo, gridMat);
+        gridPoints.frustumCulled = false;
+        gridPoints.renderOrder = 0;
+        scene.add(gridPoints);
+
+        const gridBaseCol = new THREE.Color(0x3d6f9a);
+        const gridHiCol = new THREE.Color(0xb8e3ff);
+        const A_MED = 0.25;
+
+        // ------------------------------------------------------------------
+        // 5. Поляризация вакуума вокруг траектории: виртуальные диполи e⁺e⁻
+        //    в плоскости кольца; «+»-конец (красный) повёрнут к электрону.
+        // ------------------------------------------------------------------
+        const polGroup = new THREE.Group();
+        scene.add(polGroup);
+
+        const POL_N = POL_ANG * POL_OFFSETS.length;
+        const polPosArr = new Float32Array(POL_N * 2 * 3);
+        const polColArr = new Float32Array(POL_N * 2 * 3);
+        const polGeo = new THREE.BufferGeometry();
+        polGeo.setAttribute('position', new THREE.BufferAttribute(polPosArr, 3));
+        polGeo.setAttribute('color', new THREE.BufferAttribute(polColArr, 3));
+        const polMat = new THREE.LineBasicMaterial({
+            vertexColors: true, transparent: true, opacity: 0.95,
+            depthWrite: false
+        });
+        const polLines = new THREE.LineSegments(polGeo, polMat);
+        polLines.frustumCulled = false;
+        polLines.renderOrder = 2;
+        polGroup.add(polLines);
+
+        // Светящиеся концы диполей: красные «+» и синие «−»
+        const polPlusPosArr = new Float32Array(POL_N * 3);
+        const polPlusColArr = new Float32Array(POL_N * 3);
+        const polMinusPosArr = new Float32Array(POL_N * 3);
+        const polMinusColArr = new Float32Array(POL_N * 3);
+        function makeEndPoints(posArr, colArr) {
+            const g = new THREE.BufferGeometry();
+            g.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+            g.setAttribute('color', new THREE.BufferAttribute(colArr, 3));
+            const m = new THREE.PointsMaterial({
+                size: 0.24, sizeAttenuation: true, map: glowTexture,
+                vertexColors: true, transparent: true, opacity: 1.0,
+                depthWrite: false
+            });
+            const pts = new THREE.Points(g, m);
+            pts.frustumCulled = false;
+            pts.renderOrder = 2;
+            return { geo: g, pts: pts };
+        }
+        const polPlus = makeEndPoints(polPlusPosArr, polPlusColArr);
+        const polMinus = makeEndPoints(polMinusPosArr, polMinusColArr);
+        polGroup.add(polPlus.pts);
+        polGroup.add(polMinus.pts);
+
+        // ------------------------------------------------------------------
+        // 6. Магнитный диполь: поле кругового тока, полюса N/S и вектор μ
+        // ------------------------------------------------------------------
+        const magGroup = new THREE.Group();
+        scene.add(magGroup);
+
+        const magLinePos = [];
+        for (let ip = 0; ip < MAG_PLANES; ip++) {
+            const psi = (ip / MAG_PLANES) * Math.PI * 2;
+            const cps = Math.cos(psi), sps = Math.sin(psi);
+            for (let is = 0; is < MAG_SHELLS.length; is++) {
+                const r0 = MAG_SHELLS[is];
+                let prev = null;
+                for (let k = 0; k <= MAG_SAMPLES; k++) {
+                    const th = 0.12 + (Math.PI - 0.24) * (k / MAG_SAMPLES);
+                    const s = Math.sin(th);
+                    const rho = r0 * s * s * s;
+                    const y = r0 * s * s * Math.cos(th);
+                    const p = [rho * cps, y, rho * sps];
+                    if (prev) { magLinePos.push(prev[0], prev[1], prev[2], p[0], p[1], p[2]); }
+                    prev = p;
+                }
+            }
+        }
+        const magGeo = new THREE.BufferGeometry();
+        magGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(magLinePos), 3));
+        const magMat = new THREE.LineBasicMaterial({
+            color: 0x3b82f6, transparent: true, opacity: 0.40,
+            blending: THREE.AdditiveBlending, depthWrite: false
+        });
+        const magLines = new THREE.LineSegments(magGeo, magMat);
+        magLines.frustumCulled = false;
+        magLines.renderOrder = 2;
+        magGroup.add(magLines);
+
+        // Бегущие точки вдоль силовых линий (от N к S снаружи)
+        const MAG_DOTS_PER = 2;
+        const MAG_DOTS = MAG_PLANES * MAG_SHELLS.length * MAG_DOTS_PER;
+        const magDotPosArr = new Float32Array(MAG_DOTS * 3);
+        const magDotGeo = new THREE.BufferGeometry();
+        magDotGeo.setAttribute('position', new THREE.BufferAttribute(magDotPosArr, 3));
+        const magDotMat = new THREE.PointsMaterial({
+            color: 0xbfdbfe, size: 0.11, sizeAttenuation: true, map: glowTexture,
+            transparent: true, opacity: 0.95, depthWrite: false,
+            blending: THREE.AdditiveBlending
+        });
+        const magDots = new THREE.Points(magDotGeo, magDotMat);
+        magDots.frustumCulled = false;
+        magDots.renderOrder = 2;
+        magGroup.add(magDots);
+
+        // Вектор магнитного момента μ вдоль +Y
+        const magArrow = new THREE.ArrowHelper(
+            new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 0),
+            3.6, 0x60a5fa, 0.55, 0.30
+        );
+        magArrow.line.material.transparent = true;
+        magArrow.line.material.opacity = 0.9;
+        magArrow.line.material.depthWrite = false;
+        magArrow.cone.material.transparent = true;
+        magArrow.cone.material.opacity = 0.9;
+        magArrow.cone.material.depthWrite = false;
+        magGroup.add(magArrow);
+
+        function makeTextSprite(text, color, px) {
+            const size = 128;
+            const cv = document.createElement('canvas');
+            cv.width = cv.height = size;
+            const ctx = cv.getContext('2d');
+            ctx.font = 'bold ' + (px || 72) + 'px "Segoe UI", Arial, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.shadowColor = color;
+            ctx.shadowBlur = 16;
+            ctx.fillStyle = color;
+            ctx.fillText(text, size / 2, size / 2);
+            const tex = new THREE.CanvasTexture(cv);
+            tex.needsUpdate = true;
+            const mat = new THREE.SpriteMaterial({
+                map: tex, transparent: true, opacity: 1.0,
+                depthWrite: false
+            });
+            return new THREE.Sprite(mat);
+        }
+
+        const muLabel = makeTextSprite('μ', '#93c5fd', 92);
+        muLabel.position.set(0.75, 3.85, 0.25);
+        muLabel.scale.set(0.85, 0.85, 1);
+        magGroup.add(muLabel);
+
+        const nLabel = makeTextSprite('N', '#fca5a5', 84);
+        nLabel.position.set(0.8, 7.25, 0.3);
+        nLabel.scale.set(0.8, 0.8, 1);
+        magGroup.add(nLabel);
+        const sLabel = makeTextSprite('S', '#93c5fd', 84);
+        sLabel.position.set(0.8, -7.25, 0.3);
+        sLabel.scale.set(0.8, 0.8, 1);
+        magGroup.add(sLabel);
+
+        // ------------------------------------------------------------------
+        // 7. Заряд −e на импульсе и спинорная ψ-стрелка (возврат за 4π)
+        // ------------------------------------------------------------------
+        const chargeHaloMat = new THREE.SpriteMaterial({
+            map: glowTexture, color: 0x3b82f6,
+            transparent: true, opacity: 0.55,
+            depthWrite: false, blending: THREE.AdditiveBlending
+        });
+        const chargeHalo = new THREE.Sprite(chargeHaloMat);
+        chargeHalo.scale.set(1.7, 1.7, 1);
+        chargeHalo.renderOrder = 4;
+        scene.add(chargeHalo);
+
+        const chargeLabel = makeTextSprite('−e', '#93c5fd', 78);
+        chargeLabel.scale.set(0.62, 0.62, 1);
+        chargeLabel.renderOrder = 6;
+        scene.add(chargeLabel);
+
+        const spinArrow = new THREE.ArrowHelper(
+            new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 0),
+            1.65, 0xe879f9, 0.42, 0.24
+        );
+        spinArrow.line.material.transparent = true;
+        spinArrow.line.material.opacity = 0.95;
+        spinArrow.line.material.depthWrite = false;
+        spinArrow.cone.material.transparent = true;
+        spinArrow.cone.material.opacity = 0.95;
+        spinArrow.cone.material.depthWrite = false;
+        spinArrow.renderOrder = 6;
+        scene.add(spinArrow);
+
+        const spinLabel = makeTextSprite('ψ', '#f5d0fe', 92);
+        spinLabel.scale.set(0.55, 0.55, 1);
+        spinLabel.renderOrder = 6;
+        scene.add(spinLabel);
+
+        const _spinDir = new THREE.Vector3();
+        const _spinPos = new THREE.Vector3();
+
+        // ------------------------------------------------------------------
+        // Bloom
+        // ------------------------------------------------------------------
+        let composer = null;
+        try {
+            if (THREE.EffectComposer && THREE.RenderPass && THREE.UnrealBloomPass) {
+                composer = new THREE.EffectComposer(renderer);
+                composer.addPass(new THREE.RenderPass(scene, camera));
+                composer.addPass(new THREE.UnrealBloomPass(
+                    new THREE.Vector2(window.innerWidth, window.innerHeight),
+                    0.55, 0.5, 0.85
+                ));
+            }
+        } catch (e) {
+            console.warn('Bloom unavailable, rendering without post-processing:', e);
+            composer = null;
+        }
+
+        // ------------------------------------------------------------------
+        // UI и состояние
+        // ------------------------------------------------------------------
+        const clock = new THREE.Clock();
+        let animT = 0;
+        let running = true;
+        let lastKShown = -1;
+        let showPol = true;
+        let showMag = true;
+        let spinDemo = false;
+        let spinDemoT = 0;
+        let spinDemoStart = 0;
+        let spinDemoEnd = 0;
+        let spinDemoResult = 0;
+        let lastSpinText = '';
+
+        const speedEl = document.getElementById('speed');
+        const trailEl = document.getElementById('trail');
+        const kEl = document.getElementById('kscale');
+        const modeBadge = document.getElementById('mode-badge');
+        const constLines = document.getElementById('const-lines');
+        const precLines = document.getElementById('prec-lines');
+        const scaleLine = document.getElementById('scale-line');
+        const spinStatusEl = document.getElementById('spin-status');
+        const spinFillEl = document.getElementById('spin-fill');
+        const btnSpin = document.getElementById('btn-spin');
+
+        function renderConstLines() {
+            constLines.innerHTML =
+                'R<sub>e</sub> = ƛ<sub>C</sub> = ℏ/(m<sub>e</sub>c) = ' + sci(R_E_PHYS) + ' m<br>' +
+                'r<sub>e</sub> = α·R<sub>e</sub> = ' + sci(R_EL_PHYS) + ' m (α = 1/137.036)<br>' +
+                'μ<sub>B</sub> = eℏ/(2m<sub>e</sub>) = ' + sci(MU_B, 4) + ' J/T<br>' +
+                'f<sub>rev</sub> = c/(2πR<sub>e</sub>) = m<sub>e</sub>c²/h = ' + sci(F_ORB, 5) + ' Hz';
+        }
+
+        function renderPrecLines() {
+            const ratio = mode.q / mode.p;
+            const fPrec = ratio * F_ORB;
+            const wPrec = ratio * OMEGA_ORB;
+            const tPrec = 1 / fPrec;
+            const ratioStr = (mode.q === mode.p) ? '1' : '(' + mode.q + '/' + mode.p + ')';
+            precLines.innerHTML =
+                '<span class="hi">f<sub>prec</sub> = ' + ratioStr + '·f<sub>rev</sub> = ' + sci(fPrec, 5) + ' Hz</span><br>' +
+                'ω<sub>prec</sub> = ' + sci(wPrec, 5) + ' rad/s · T<sub>prec</sub> = ' + sci(tPrec, 4) + ' s<br>' +
+                '<span class="dim">f<sub>spin</sub> = f<sub>rev</sub>/2 = ' + sci(F_SPIN, 5) + ' Hz (ψ → −ψ per turn; return after 4π)</span>';
+        }
+
+        function setMode(key) {
+            modeKey = key;
+            mode = MODES[key];
+            ['e', 'mu', 'tau'].forEach(k => {
+                document.getElementById('m-' + k).classList.toggle('active', k === key);
+            });
+            modeBadge.innerText = mode.badge;
+            modeBadge.style.background = mode.modeColor;
+            torusMat.color.setHex(mode.colorTorus);
+            torusMat.emissive.setHex(mode.emissive);
+            torusWireMat.color.setHex(mode.colorTorus);
+            renderPrecLines();
+            if (spinDemo) stopSpinDemo();
+        }
+
+        function setK(v) { kEl.value = v; }
+        function togglePol() {
+            showPol = !showPol;
+            polGroup.visible = showPol;
+            document.getElementById('btn-pol').classList.toggle('active', showPol);
+        }
+        function toggleMag() {
+            showMag = !showMag;
+            magGroup.visible = showMag;
+            document.getElementById('btn-mag').classList.toggle('active', showMag);
+        }
+        function stopSpinDemo() {
+            if (spinDemo) animT = spinDemoT;   // без скачка: остаёмся в текущей фазе
+            spinDemo = false;
+            spinDemoResult = 0;
+            btnSpin.innerText = '2 turns → return';
+            btnSpin.classList.remove('active');
+        }
+        function startSpinDemo() {
+            if (spinDemo) { stopSpinDemo(); return; }
+            running = true;
+            const bp = document.getElementById('btn-pause');
+            bp.innerText = 'Pause';
+            bp.classList.remove('active');
+            spinDemo = true;
+            spinDemoT = animT;
+            spinDemoStart = animT;
+            spinDemoEnd = animT + 2 * T_TOR_REV;
+            spinDemoResult = 0;
+            btnSpin.innerText = 'Demo: 2 turns…';
+            btnSpin.classList.add('active');
+            lastSpinText = '';
+        }
+        function togglePause() {
+            running = !running;
+            const b = document.getElementById('btn-pause');
+            b.innerText = running ? 'Pause' : 'Start';
+            b.classList.toggle('active', !running);
+        }
+        function setCamera(pos) {
+            if (pos === 'top') {
+                controls.target.set(-2.6, 0, 0);
+                camera.position.set(-2.6, 18, 0.01);
+            } else if (pos === 'side') {
+                controls.target.set(-2.6, 0, 0);
+                camera.position.set(-2.6, 5.5, 20);
+            } else {
+                controls.target.set(-2.0, 0, 1.3);
+                camera.position.set(8.99, 12.0, 18.31);
+            }
+            controls.update();
+        }
+
+        renderConstLines();
+        renderPrecLines();
+
+        // ------------------------------------------------------------------
+        // Анимация
+        // ------------------------------------------------------------------
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const dt = Math.min(clock.getDelta(), 0.05);
+            const speed = parseFloat(speedEl.value);
+            if (running) {
+                if (spinDemo) {
+                    spinDemoT += dt * DEMO_SPEED;
+                    if (spinDemoT >= spinDemoEnd) {
+                        spinDemoT = spinDemoEnd;
+                        spinDemo = false;
+                        spinDemoResult = 3.5;
+                        animT = spinDemoT;
+                        // Останавливаем прогон в точке возврата, чтобы ψ-стрелка
+                        // осталась в исходной ориентации и возврат был виден.
+                        running = false;
+                        const bp = document.getElementById('btn-pause');
+                        bp.innerText = 'Start';
+                        bp.classList.add('active');
+                        btnSpin.innerText = 'Repeat 2 turns';
+                        btnSpin.classList.remove('active');
+                    }
+                } else {
+                    animT += dt * speed;
+                }
+            }
+            if (!spinDemo && spinDemoResult > 0 && running) spinDemoResult = Math.max(0, spinDemoResult - dt);
+            const beadPhase = spinDemo ? spinDemoT : animT;
+
+            const K = parseFloat(kEl.value);
+            const rTube = RING_R * ALPHA * K;            // ρ — видимая амплитуда r_e = α·R_e (×K)
+            const tauTrail = parseFloat(trailEl.value);
+            const p = mode.p, q = mode.q;
+            const cos = Math.cos, sin = Math.sin;
+
+            if (K !== lastKShown) {
+                lastKShown = K;
+                scaleLine.innerText = 'on screen: r_e × ' + K + '  →  ρ = ' + rTube.toFixed(2) + ' (R_e = ' + RING_R + ')';
+            }
+
+            // ------------------------------------------------
+            // 1. Поверхность тора
+            // ------------------------------------------------
+            let pIdx = 0;
+            for (let i = 0; i <= N_TOR; i++) {
+                const Phi = (i / N_TOR) * Math.PI * 2;
+                const cPhi = cos(Phi), sPhi = sin(Phi);
+                for (let j = 0; j <= N_TUBE; j++) {
+                    const Theta = (j / N_TUBE) * Math.PI * 2;
+                    const cT = cos(Theta), sT = sin(Theta);
+                    const rad = RING_R + rTube * cT;
+                    torPos.setXYZ(pIdx, rad * cPhi, rTube * sT, rad * sPhi);
+                    pIdx++;
+                }
+            }
+            torPos.needsUpdate = true;
+            torusGeo.computeVertexNormals();
+
+            // ------------------------------------------------
+            // 2. Гладкая траектория T(p,q) и гаснущий шлейф
+            //    θ_b — фаза импульса; один оборот кольца = T_TOR_REV секунд
+            // ------------------------------------------------
+            const thetaB = (2 * Math.PI * (beadPhase / (T_TOR_REV * p))) % (2 * Math.PI);
+
+            const baseR = mode.baseRGB[0], baseG = mode.baseRGB[1], baseB = mode.baseRGB[2];
+            const hotR = 1.0, hotG = 0.65, hotB = 0.16;
+
+            for (let k = 0; k < M_TRAJ; k++) {
+                const theta = (k / M_TRAJ) * 2 * Math.PI;
+                const Phi = p * theta;
+                const Theta = q * theta;
+                const cT = cos(Theta), sT = sin(Theta);
+                const cPhi = cos(Phi), sPhi = sin(Phi);
+                const rad = RING_R + rTube * cT;
+                trajPosArr[k * 3] = rad * cPhi;
+                trajPosArr[k * 3 + 1] = rTube * sT;
+                trajPosArr[k * 3 + 2] = rad * sPhi;
+
+                // Базовая замкнутая кривая — холодный ровный тон
+                trajColArr[k * 3] = baseR * 0.9;
+                trajColArr[k * 3 + 1] = baseG * 0.9;
+                trajColArr[k * 3 + 2] = baseB * 0.9;
+
+                // Отставание по фазе от импульса (0 — импульс, растёт назад)
+                let lag = thetaB - theta;
+                lag = ((lag % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+                const gTail = Math.pow(Math.exp(-lag / tauTrail), 0.75);
+                trailColArr[k * 3] = hotR * gTail;
+                trailColArr[k * 3 + 1] = hotG * gTail;
+                trailColArr[k * 3 + 2] = hotB * gTail;
+            }
+            trailGeo.attributes.color.needsUpdate = true;
+            trajGeo.attributes.position.needsUpdate = true;
+            trajGeo.attributes.color.needsUpdate = true;
+
+            // ------------------------------------------------
+            // 3. Положение импульса и индикатор прецессии
+            // ------------------------------------------------
+            const PhiB = p * thetaB;
+            const ThetaB = q * thetaB;
+            const cPhiB = cos(PhiB), sPhiB = sin(PhiB);
+            const cTB = cos(ThetaB), sTB = sin(ThetaB);
+            const radB = RING_R + rTube * cTB;
+            const beadX = radB * cPhiB;
+            const beadY = rTube * sTB;
+            const beadZ = radB * sPhiB;
+
+            beadSprite.position.set(beadX, beadY, beadZ);
+            beadCore.position.set(beadX, beadY, beadZ);
+            beadLight.position.set(beadX, beadY, beadZ);
+            const bs = 0.78 + 0.10 * sin(beadPhase * 6.0);
+            beadSprite.scale.set(bs, bs, 1);
+
+            // Заряд −e: синий ореол и метка на импульсе
+            chargeHalo.position.set(beadX, beadY, beadZ);
+            const hs = 1.55 + 0.18 * sin(beadPhase * 5.0);
+            chargeHalo.scale.set(hs, hs, 1);
+            chargeLabel.position.set(beadX + 0.1, beadY + 0.95, beadZ + 0.1);
+
+            // Спинорная ψ-стрелка: направление поворачивается на пол-угла Φ_b/2.
+            // За один оборот (Φ_b = 2π) стрелка переворачивается ψ → −ψ,
+            // за два оборота (4π) возвращается в исходное положение.
+            // Важно: фаза кольца НЕ берётся по модулю 2π, иначе стрелка
+            // «сбрасывалась» бы в исходное положение на каждом обороте.
+            const ringPhase = 2 * Math.PI * (beadPhase / T_TOR_REV);
+            const spinHalf = ringPhase * 0.5;
+            const spinY = cos(spinHalf);
+            const spinRad = sin(spinHalf);
+            _spinDir.set(spinRad * cPhiB, spinY, spinRad * sPhiB);
+            if (_spinDir.lengthSq() < 1e-8) _spinDir.set(0, 1, 0);
+            _spinDir.normalize();
+            spinArrow.position.set(beadX, beadY, beadZ);
+            spinArrow.setDirection(_spinDir);
+            spinLabel.position.set(
+                beadX + _spinDir.x * 1.85,
+                beadY + _spinDir.y * 1.85,
+                beadZ + _spinDir.z * 1.85
+            );
+
+            // Статус спинора и 4π-фаза
+            const twoPi = Math.PI * 2;
+            const fourPi = Math.PI * 4;
+            let spinText, spinFillPct;
+            if (spinDemo) {
+                const laps = Math.max(0, (spinDemoT - spinDemoStart) / T_TOR_REV);
+                const lapShown = Math.min(2, laps);
+                spinText = 'Spin demo: ' + lapShown.toFixed(2) + ' / 2 turns · ' +
+                    (laps < 1 ? 'ψ' : '−ψ (flip after the 1st)');
+                spinFillPct = Math.min(1, laps / 2) * 100;
+            } else if (spinDemoResult > 0) {
+                spinText = '✓ 2 turns (4π): ψ → ψ — the initial state has returned';
+                spinFillPct = 100;
+            } else {
+                const fourPiPhase = ((ringPhase % fourPi) + fourPi) % fourPi;
+                const signTxt = cos(spinHalf) >= 0 ? '+ψ' : '−ψ';
+                spinText = 'Spinor: ' + signTxt + ' · 4π phase ' + (fourPiPhase / Math.PI).toFixed(2) + 'π';
+                spinFillPct = (fourPiPhase / fourPi) * 100;
+            }
+            if (spinText !== lastSpinText) {
+                spinStatusEl.innerText = spinText;
+                lastSpinText = spinText;
+            }
+            spinFillEl.style.width = spinFillPct.toFixed(1) + '%';
+
+            // Кольцо сечения трубы в текущей точке кольца C(Φ_b)
+            const cx = RING_R * cPhiB, cz = RING_R * sPhiB;
+            for (let k = 0; k < N_PREC; k++) {
+                const a = (k / N_PREC) * 2 * Math.PI;
+                const ca = cos(a), sa = sin(a);
+                precPosArr[k * 3] = cx + rTube * ca * cPhiB;
+                precPosArr[k * 3 + 1] = rTube * sa;
+                precPosArr[k * 3 + 2] = cz + rTube * ca * sPhiB;
+            }
+            precGeo.attributes.position.needsUpdate = true;
+
+            // Вектор прецессии: от осевой окружности к импульсу
+            vecPosArr[0] = cx; vecPosArr[1] = 0; vecPosArr[2] = cz;
+            vecPosArr[3] = beadX; vecPosArr[4] = beadY; vecPosArr[5] = beadZ;
+            vecGeo.attributes.position.needsUpdate = true;
+            centerDot.position.set(cx, 0, cz);
+
+            // Цвет акцентов: сечение прецессии и радиус-вектор — золотые
+            vecMat.color.setHex(0xffe4a0);
+
+            // ------------------------------------------------
+            // 4. Среда: слабая стоячая рябь решётки
+            // ------------------------------------------------
+            const sw = cos(2.2 * beadPhase);
+            for (let k = 0; k < GRID_N; k++) {
+                const x = gridBase[k * 2];
+                const z = gridBase[k * 2 + 1];
+                const r = Math.sqrt(x * x + z * z);
+                const th = Math.atan2(z, x);
+                const radial = Math.exp(-Math.pow((r - RING_R) / 1.7, 2));
+                const wave = sin(p * th) * radial * sw;
+                gridPosArr[k * 3] = x;
+                gridPosArr[k * 3 + 1] = A_MED * wave;
+                gridPosArr[k * 3 + 2] = z;
+                const tC = Math.min(1, Math.abs(wave));
+                gridColArr[k * 3] = gridBaseCol.r + (gridHiCol.r - gridBaseCol.r) * tC;
+                gridColArr[k * 3 + 1] = gridBaseCol.g + (gridHiCol.g - gridBaseCol.g) * tC;
+                gridColArr[k * 3 + 2] = gridBaseCol.b + (gridHiCol.b - gridBaseCol.b) * tC;
+            }
+            gridGeo.attributes.position.needsUpdate = true;
+            gridGeo.attributes.color.needsUpdate = true;
+
+            // ------------------------------------------------
+            // 5. Поляризация вакуума: диполи e⁺e⁻ вокруг траектории
+            //    Ярче и длиннее вблизи импульса; «+»-конец смотрит на кольцо.
+            // ------------------------------------------------
+            const phiPol = ((PhiB % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+            let polIdx = 0;
+            for (let ia = 0; ia < POL_ANG; ia++) {
+                const ang = (ia / POL_ANG) * Math.PI * 2;
+                const ca = cos(ang), sa = sin(ang);
+                const align = 0.5 + 0.5 * cos(ang - phiPol);
+                const pulse = 0.45 + 0.55 * align * align;
+                for (let io = 0; io < POL_OFFSETS.length; io++) {
+                    const off = POL_OFFSETS[io];
+                    const d = Math.abs(off);
+                    const rMid = RING_R + off;
+                    const lenBase = Math.min(1.1, 0.95 / (d + 0.3));
+                    const breath = 0.9 + 0.1 * sin(beadPhase * 3.0 - ang * 3.0 + d);
+                    const len = lenBase * (0.75 + 0.45 * pulse) * breath;
+                    const toward = off > 0 ? -1 : 1;
+                    const rNear = rMid + toward * len * 0.5;
+                    const rFar = rMid - toward * len * 0.5;
+
+                    const i6 = polIdx * 6;
+                    polPosArr[i6] = rNear * ca;
+                    polPosArr[i6 + 1] = 0;
+                    polPosArr[i6 + 2] = rNear * sa;
+                    polPosArr[i6 + 3] = rFar * ca;
+                    polPosArr[i6 + 4] = 0;
+                    polPosArr[i6 + 5] = rFar * sa;
+
+                    const bright = Math.min(1.0, 1.05 - 0.10 * (d - 0.5)) * (0.65 + 0.35 * pulse);
+                    // «+» (красный) — ближе к электрону, «−» (синий) — дальше
+                    const pr = bright, pg = 0.14 * bright, pb = 0.10 * bright;
+                    const mr = 0.12 * bright, mg = 0.38 * bright, mb = bright;
+                    polColArr[i6] = pr; polColArr[i6 + 1] = pg; polColArr[i6 + 2] = pb;
+                    polColArr[i6 + 3] = mr; polColArr[i6 + 4] = mg; polColArr[i6 + 5] = mb;
+
+                    const i3 = polIdx * 3;
+                    polPlusPosArr[i3] = rNear * ca; polPlusPosArr[i3 + 1] = 0; polPlusPosArr[i3 + 2] = rNear * sa;
+                    polMinusPosArr[i3] = rFar * ca; polMinusPosArr[i3 + 1] = 0; polMinusPosArr[i3 + 2] = rFar * sa;
+                    polPlusColArr[i3] = pr; polPlusColArr[i3 + 1] = pg; polPlusColArr[i3 + 2] = pb;
+                    polMinusColArr[i3] = mr; polMinusColArr[i3 + 1] = mg; polMinusColArr[i3 + 2] = mb;
+                    polIdx++;
+                }
+            }
+            polGeo.attributes.position.needsUpdate = true;
+            polGeo.attributes.color.needsUpdate = true;
+            polPlus.geo.attributes.position.needsUpdate = true;
+            polPlus.geo.attributes.color.needsUpdate = true;
+            polMinus.geo.attributes.position.needsUpdate = true;
+            polMinus.geo.attributes.color.needsUpdate = true;
+
+            // ------------------------------------------------
+            // 6. Магнитный диполь: бегущие точки по силовым линиям от N к S
+            // ------------------------------------------------
+            const magFlowT = beadPhase * 0.16;
+            let dotIdx = 0;
+            for (let ip = 0; ip < MAG_PLANES; ip++) {
+                const psi = (ip / MAG_PLANES) * Math.PI * 2;
+                const cps = cos(psi), sps = sin(psi);
+                for (let is = 0; is < MAG_SHELLS.length; is++) {
+                    const r0 = MAG_SHELLS[is];
+                    for (let id = 0; id < MAG_DOTS_PER; id++) {
+                        const phase = ((magFlowT + is * 0.17 + ip * 0.05 + id / MAG_DOTS_PER) % 1 + 1) % 1;
+                        const th = 0.12 + (Math.PI - 0.24) * phase;
+                        const s = sin(th);
+                        const rho = r0 * s * s * s;
+                        const y = r0 * s * s * cos(th);
+                        magDotPosArr[dotIdx * 3] = rho * cps;
+                        magDotPosArr[dotIdx * 3 + 1] = y;
+                        magDotPosArr[dotIdx * 3 + 2] = rho * sps;
+                        dotIdx++;
+                    }
+                }
+            }
+            magDotGeo.attributes.position.needsUpdate = true;
+            magMat.opacity = 0.34 + 0.08 * sin(beadPhase * 2.0);
+
+            controls.update();
+
+            if (composer) composer.render();
+            else renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            if (composer) composer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        animate();
+    </script>
+<a class="lang-switch" href="electron_interactive_3d_charge_vacuum_polarization.html" hreflang="ru" style="position:fixed;right:14px;bottom:14px;z-index:2147483647;padding:6px 11px;border-radius:999px;background:#111827;color:#fff;font:600 12px/1.2 system-ui,sans-serif;text-decoration:none;opacity:.82;box-shadow:0 2px 10px rgba(0,0,0,.35)" title="Русская версия">RU</a></body>
+</html>

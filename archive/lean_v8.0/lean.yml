@@ -1,0 +1,19 @@
+name: Lean 4 Formal Verification
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Verify TEV Graph in Lean 4
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build and Verify TEV Graph
+        uses: leanprover/lean-action@v1
